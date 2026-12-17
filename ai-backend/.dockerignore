@@ -1,0 +1,14 @@
+venv/
+.venv/
+**/__pycache__/
+.env*
+uploads/
+outputs/
+logs/
+*.onnx
+*.pth
+*.pt
+.pytest_cache/
+production.env
+api_key.txt
+apki_key.txt
