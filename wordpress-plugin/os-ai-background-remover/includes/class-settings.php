@@ -5,10 +5,12 @@ defined( 'ABSPATH' ) || exit;
 
 final class Settings {
 	const OPTION = 'osbg_settings';
+	const FAST_MODEL = 'u2netp';
 
 	public static function models(): array {
 		return array(
-			'u2net' => 'Fast — U²-Net',
+			self::FAST_MODEL => 'Fastest — U²-Net Lite',
+			'u2net' => 'Standard — U²-Net',
 			'birefnet-general-lite' => 'Balanced — BiRefNet General Lite',
 			'birefnet-general' => 'High Quality — BiRefNet General',
 		);
@@ -17,9 +19,9 @@ final class Settings {
 	public static function defaults(): array {
 		return array(
 			'url' => 'http://127.0.0.1:5000', 'key' => '', 'connect_timeout' => 10,
-			'processing_timeout' => 180, 'model' => 'birefnet-general-lite', 'background' => '#FFFFFF',
+			'processing_timeout' => 180, 'model' => self::FAST_MODEL, 'background' => '#FFFFFF',
 			'format' => 'JPEG', 'quality' => 95, 'upload_mb' => 10, 'wc_background' => '#FFFFFF',
-			'wc_model' => 'birefnet-general-lite', 'wc_batch' => 1, 'wc_retries' => 3,
+			'wc_model' => self::FAST_MODEL, 'wc_batch' => 1, 'wc_retries' => 3,
 		);
 	}
 

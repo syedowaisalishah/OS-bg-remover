@@ -1,0 +1,111 @@
+name: osbg-local
+
+x-wordpress-environment: &wordpress-environment
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_NAME: wordpress
+  WORDPRESS_DB_USER: wordpress
+  WORDPRESS_DB_PASSWORD: ${OSBG_LOCAL_DB_PASSWORD:?Set OSBG_LOCAL_DB_PASSWORD in .env}
+  OSBG_API_KEY: ${OSBG_LOCAL_API_KEY:?Set OSBG_LOCAL_API_KEY in .env}
+  WORDPRESS_CONFIG_EXTRA: |
+    define( 'WP_ENVIRONMENT_TYPE', 'local' );
+    define( 'OSBG_ALLOW_LOCAL_HTTP', true );
+    define( 'OSBG_API_KEY', getenv( 'OSBG_API_KEY' ) );
+    define( 'DISABLE_WP_CRON', true );
+
+x-wordpress-volumes: &wordpress-volumes
+  - wordpress:/var/www/html
+  - ./wordpress-plugin/os-ai-background-remover:/var/www/html/wp-content/plugins/os-ai-background-remover:ro
+  - ./deployment/local/uploads.ini:/usr/local/etc/php/conf.d/osbg-uploads.ini:ro
+
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: ${OSBG_LOCAL_DB_PASSWORD:?Set OSBG_LOCAL_DB_PASSWORD in .env}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  wordpress:
+    image: wordpress:6.9-php8.3-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: *wordpress-environment
+    ports:
+      - "127.0.0.1:${OSBG_LOCAL_WP_PORT:-8080}:80"
+    volumes: *wordpress-volumes
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 80) ? 0 : 1);"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: ./ai-backend
+      args:
+        PYTHON_IMAGE: python:3.11-slim
+    # WordPress permits local HTTP only on its own loopback interface.
+    network_mode: "service:wordpress"
+    depends_on:
+      wordpress:
+        condition: service_healthy
+    environment:
+      APP_ENV: development
+      APP_HOST: 127.0.0.1
+      BG_API_KEY: ${OSBG_LOCAL_API_KEY:?Set OSBG_LOCAL_API_KEY in .env}
+      DEFAULT_MODEL: u2netp
+      WARMUP_DEFAULT_MODEL: "1"
+      MODEL_CACHE_SIZE: "2"
+    volumes:
+      - models:/models
+      - ./ai-backend/app:/app/app:ro
+      - ./ai-backend/gunicorn.conf.py:/app/gunicorn.conf.py:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:5000/', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  cli:
+    image: wordpress:cli-php8.3
+    entrypoint: ["wp"]
+    profiles: ["tools"]
+    network_mode: "service:wordpress"
+    user: "33:33"
+    environment:
+      <<: *wordpress-environment
+      HOME: /tmp
+    volumes: *wordpress-volumes
+
+  cron:
+    image: wordpress:cli-php8.3
+    network_mode: "service:wordpress"
+    depends_on:
+      wordpress:
+        condition: service_healthy
+    user: "33:33"
+    entrypoint: ["/bin/sh", "/opt/osbg/cron.sh"]
+    environment:
+      <<: *wordpress-environment
+      HOME: /tmp
+      OSBG_WP_PATH: /var/www/html
+    volumes:
+      - wordpress:/var/www/html
+      - ./wordpress-plugin/os-ai-background-remover:/var/www/html/wp-content/plugins/os-ai-background-remover:ro
+      - ./deployment/local/cron.sh:/opt/osbg/cron.sh:ro
+      - ./scripts/action-scheduler-runner.sh:/opt/osbg/action-scheduler-runner.sh:ro
+    restart: unless-stopped
+
+volumes:
+  db:
+  wordpress:
+  models:

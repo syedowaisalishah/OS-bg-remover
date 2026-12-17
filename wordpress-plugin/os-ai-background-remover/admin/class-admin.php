@@ -7,7 +7,7 @@ final class Admin {
 	const ROOT = 'osbg';
 	const PAGES = array(
 		'osbg' => array( 'Dashboard', 'upload_files' ),
-		'osbg-single' => array( 'Try one image', 'upload_files' ),
+		'osbg-single' => array( 'Remove backgrounds', 'upload_files' ),
 		'osbg-woocommerce' => array( 'Product galleries', 'manage_woocommerce' ),
 		'osbg-bulk' => array( 'Process the store', 'manage_options' ),
 		'osbg-automation' => array( 'Automation', 'manage_options' ),
@@ -55,7 +55,7 @@ final class Admin {
 		wp_enqueue_style( 'osbg-admin', plugins_url( 'assets/css/admin.css', FILE ), array(), (string) filemtime( DIR . '/assets/css/admin.css' ) );
 		if ( in_array( $page, array( 'osbg-single', 'osbg-media' ), true ) ) {
 			wp_enqueue_media();
-			wp_enqueue_script( 'osbg-uploader', plugins_url( 'assets/js/uploader.js', FILE ), array(), VERSION, true );
+			wp_enqueue_script( 'osbg-uploader', plugins_url( 'assets/js/uploader.js', FILE ), array(), (string) filemtime( DIR . '/assets/js/uploader.js' ), true );
 			wp_localize_script( 'osbg-uploader', 'osbgUpload', array(
 				'url' => admin_url( 'admin-ajax.php' ), 'nonce' => wp_create_nonce( 'osbg_admin' ),
 				'limit' => Security::upload_limit(), 'saveLimit' => min( wp_max_upload_size(), Security::MAX_OUTPUT ),

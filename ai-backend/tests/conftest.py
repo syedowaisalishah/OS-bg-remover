@@ -21,7 +21,7 @@ def app():
         return mask
 
     return create_app(
-        {"TESTING": True, "BG_API_KEY": KEY, "MAX_IMAGE_PIXELS": 10_000},
+        {"TESTING": True, "BG_API_KEY": KEY, "DEFAULT_MODEL": "u2netp", "MAX_IMAGE_PIXELS": 10_000},
         model_manager=ModelManager(session_factory=factory),
         inference=inference,
     )

@@ -34,8 +34,9 @@ def require_api_key(view):
             current_app.logger.info("authentication_failed")
             raise APIError(401, "UNAUTHORIZED", "A valid API key is required.")
         limit = int(identity["rate_limit_per_minute"] or current_app.config["RATE_LIMIT_PER_MINUTE"])
-        if not current_app.extensions["rate_limiter"].allow(identity["id"], limit):
-            raise APIError(429, "RATE_LIMITED", "This website has reached its request limit. Try again shortly.")
+        retry_after = current_app.extensions["rate_limiter"].admit(identity["id"], limit)
+        if retry_after:
+            raise APIError(429, "RATE_LIMITED", "This website has reached its request limit.", retry_after=retry_after)
         g.osbg_key_id = identity["id"]
         return view(*args, **kwargs)
 

@@ -12,3 +12,11 @@ graceful_timeout = timeout
 accesslog = "-"
 errorlog = "-"
 access_log_format = '%(h)s %(m)s %(U)s %(s)s %(L)s'
+
+
+def post_worker_init(worker):
+    if os.getenv("WARMUP_DEFAULT_MODEL") == "1":
+        app = worker.wsgi
+        model = app.config["DEFAULT_MODEL"]
+        app.extensions["model_manager"].get(model)
+        worker.log.info("Default model ready: %s", model)

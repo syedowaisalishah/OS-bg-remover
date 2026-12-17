@@ -136,14 +136,28 @@ final class Bulk_Queue {
 		return defined( 'OSBG_BULK_CONCURRENCY' ) ? max( 1, min( 4, (int) OSBG_BULK_CONCURRENCY ) ) : 1;
 	}
 
-	public static function run(): void {
+	public static function run_scheduled(): void {
+		self::run( 10 );
+	}
+
+	public static function run( int $limit = 1 ): void {
 		if ( ! WooCommerce::available() || '1' !== get_option( Campaigns::SCHEMA ) || Gallery_Jobs::VERSION !== get_option( Gallery_Jobs::SCHEMA ) ) {
 			return;
 		}
 		// Slot one is also used by the single-product queue.
 		for ( $slot = 1; $slot <= self::concurrency(); ++$slot ) {
 			$key = 1 === $slot ? 'gallery-worker' : 'gallery-worker-' . $slot;
-			$work = Database::lock( $key, array( self::class, 'tick' ) );
+			$work = Database::lock( $key, static function () use ( $limit ) {
+				$deadline = microtime( true ) + 15;
+				$worked = false;
+				for ( $i = 0; $i < $limit && microtime( true ) < $deadline; ++$i ) {
+					if ( ! self::tick() ) {
+						return false;
+					}
+					$worked = true;
+				}
+				return $worked;
+			} );
 			if ( ! is_wp_error( $work ) ) {
 				if ( $work ) {
 					self::kick();
@@ -277,7 +291,7 @@ final class Bulk_Queue {
 		} else {
 			Gallery_Jobs::transition( $job, 'gallery_conflict' === $code ? 'conflict' : ( 'protected' === $code ? 'skipped' : 'failed' ), $data );
 		}
-		if ( $temporary ) {
+		if ( $temporary && 'backend_busy' !== $code ) {
 			$streak = (int) $campaign['fail_streak'] + 1;
 			$fields = array( 'fail_streak' => $streak );
 			if ( $streak >= 3 ) {

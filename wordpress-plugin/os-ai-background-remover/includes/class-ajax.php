@@ -26,6 +26,9 @@ final class Ajax {
 			'backend_error' => 502, 'invalid_response' => 502, 'save_failed' => 500, 'history_failed' => 500,
 		);
 		$code = $error->get_error_code();
+		if ( 'backend_busy' === $code ) {
+			header( 'Retry-After: ' . max( 1, min( 60, (int) $error->get_error_data() ?: 5 ) ) );
+		}
 		wp_send_json_error( array( 'code' => $code, 'message' => $error->get_error_message() ), $statuses[ $code ] ?? 400 );
 	}
 

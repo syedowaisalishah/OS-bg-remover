@@ -36,9 +36,10 @@ final class Api_Client {
 		return new self( $settings, $target );
 	}
 
-	private function request( string $endpoint, ?array $fields = null, $output = null ) {
+	private function request( string $endpoint, ?array $fields = null, $output = null, bool $authenticate = false ) {
 		$key = Settings::key();
-		if ( null !== $fields && ! Security::valid_key( $key ) ) {
+		$authenticate = $authenticate || null !== $fields;
+		if ( $authenticate && ! Security::valid_key( $key ) ) {
 			return new \WP_Error( 'missing_key', 'Configure the backend API key first.' );
 		}
 		$timeout = (int) $this->settings[ null !== $output ? 'processing_timeout' : 'connect_timeout' ];
@@ -87,6 +88,8 @@ final class Api_Client {
 		if ( null !== $fields ) {
 			$options[ CURLOPT_POST ] = true;
 			$options[ CURLOPT_POSTFIELDS ] = $fields;
+		}
+		if ( $authenticate ) {
 			$options[ CURLOPT_HTTPHEADER ] = array( 'X-API-Key: ' . $key, 'Expect:' );
 		}
 		curl_setopt_array( $ch, $options );
@@ -131,13 +134,16 @@ final class Api_Client {
 		$catalog = is_wp_error( $models ) || 200 !== $models['status'] ? array() : json_decode( $models['body'], true );
 		$listed = is_array( $catalog['models'] ?? null ) ? $catalog['models'] : array();
 		$result['models'] = array_values( array_intersect( array_keys( Settings::models() ), array_column( $listed, 'name' ) ) );
-		// The protected route checks the key before rejecting a multipart request without an image.
-		$probe = $this->request( '/api/v1/remove-background', array( 'format' => 'PNG' ) );
+		$probe = $this->request( '/api/v1/auth', null, null, true );
+		if ( ! is_wp_error( $probe ) && 404 === $probe['status'] ) {
+			// Older backends verify the key before handling the missing image.
+			$probe = $this->request( '/api/v1/remove-background', array( 'format' => 'PNG' ) );
+		}
 		if ( is_wp_error( $probe ) ) {
 			$result['auth'] = $probe->get_error_message();
 		} else {
 			$error = json_decode( $probe['body'], true );
-			if ( 400 === $probe['status'] && 'MISSING_IMAGE' === ( $error['error']['code'] ?? '' ) ) {
+			if ( 204 === $probe['status'] || ( 400 === $probe['status'] && 'MISSING_IMAGE' === ( $error['error']['code'] ?? '' ) ) ) {
 				$result['auth'] = 'API key verified.';
 			} elseif ( 401 === $probe['status'] ) {
 				$result['auth'] = 'The backend rejected the API key.';

@@ -1,0 +1,18 @@
+{
+	servers {
+		protocols h1 h2
+	}
+}
+
+{$OSBG_API_DOMAIN} {
+	request_body {
+		max_size 12MiB
+	}
+
+	reverse_proxy backend:5000 {
+		transport http {
+			dial_timeout 5s
+			response_header_timeout 185s
+		}
+	}
+}

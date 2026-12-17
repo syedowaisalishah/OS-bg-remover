@@ -10,12 +10,13 @@ from app.main import create_app
 
 
 @pytest.mark.integration
-def test_real_birefnet_cutout():
+@pytest.mark.parametrize("model", ["u2netp", "birefnet-general-lite"])
+def test_real_model_cutout(model):
     if os.getenv("RUN_REAL_MODEL_TESTS") != "1":
         pytest.skip("Set RUN_REAL_MODEL_TESTS=1 to run cached model inference.")
-    app = create_app({"BG_API_KEY": "integration-test-only", "DEFAULT_MODEL": "birefnet-general-lite"})
+    app = create_app({"BG_API_KEY": "integration-test-only", "DEFAULT_MODEL": model})
     cache = Path(os.getenv("U2NET_HOME", "~/.u2net")).expanduser()
-    assert (cache / "birefnet-general-lite.onnx").is_file(), "Install the model weights in the cache first."
+    assert (cache / f"{model}.onnx").is_file(), "Install the model weights in the cache first."
     sample = BASE_DIR.parent / "rembg/examples/car-1.jpg"
     assert sample.is_file(), "The upstream Rembg sample image is required."
     client = app.test_client()

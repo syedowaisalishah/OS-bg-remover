@@ -1,5 +1,7 @@
 # Deployment preparation
 
+For a new Contabo backend with Docker and automatic HTTPS, use the [Contabo guide](contabo/README.md).
+
 These scripts install nothing until `OSBG_DEPLOY_CONFIRM=apply` and `OSBG_DEPLOY_ROOT` is an absolute private directory on the VPS. They do not contain a server address, SSH key, or API key.
 
 Phase 9 did not open a server connection. No value was available for the VPS address, SSH user, cPanel account, or API subdomain.

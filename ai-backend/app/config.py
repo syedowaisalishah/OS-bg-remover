@@ -21,7 +21,7 @@ def settings():
         "APP_HOST": os.getenv("APP_HOST", "127.0.0.1"),
         "APP_PORT": int(os.getenv("APP_PORT", "5000")),
         "BG_API_KEY": os.getenv("BG_API_KEY", ""),
-        "DEFAULT_MODEL": os.getenv("DEFAULT_MODEL", "birefnet-general-lite"),
+        "DEFAULT_MODEL": os.getenv("DEFAULT_MODEL", "u2netp"),
         "MAX_UPLOAD_BYTES": upload_bytes,
         "MAX_CONTENT_LENGTH": upload_bytes + 64 * 1024,
         "MAX_FORM_MEMORY_SIZE": 256 * 1024,

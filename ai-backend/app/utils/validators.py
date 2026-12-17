@@ -1,7 +1,7 @@
 import re
 from dataclasses import dataclass
 
-from app.services.model_manager import MODELS
+from app.services.model_manager import FAST_MODEL, MODELS
 from app.utils.responses import APIError
 
 OUTPUT_FORMATS = {
@@ -36,7 +36,7 @@ class Options:
     background: str = "#FFFFFF"
     output_format: str = "JPEG"
     quality: int = 95
-    model: str = "birefnet-general-lite"
+    model: str = FAST_MODEL
     width: int | None = None
     height: int | None = None
     maintain_aspect_ratio: bool = True

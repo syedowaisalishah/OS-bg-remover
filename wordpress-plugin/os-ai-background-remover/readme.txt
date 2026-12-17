@@ -3,7 +3,7 @@ Contributors: os
 Tags: background removal, media library, woocommerce, image editing
 Requires at least: 6.5
 Requires PHP: 8.0
-Stable tag: 1.0.0
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -11,7 +11,7 @@ Remove image backgrounds with your self-hosted AI backend. Compare, download and
 
 == Description ==
 
-Process a local upload or a WordPress attachment. Choose white, transparent or custom-colored output and control format, size and quality. Inspect WooCommerce galleries and see protected featured and variation images. Queue one WooCommerce product at a time and restore original gallery references.
+Process up to 20 uploads or WordPress attachments in one batch. Choose white, transparent or custom-colored output and control format, size and quality. Save results to the Media Library or download each result. Run WooCommerce gallery campaigns with protected featured and variation images and restore original gallery references.
 
 == Installation ==
 

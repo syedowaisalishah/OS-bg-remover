@@ -40,7 +40,7 @@ Flask serves local development traffic at `http://127.0.0.1:5000`. Process envir
 | `APP_NAME`, `APP_VERSION`, `APP_ENV` | See `.env.example` | Application identity and environment label |
 | `APP_HOST`, `APP_PORT` | `127.0.0.1`, `5000` | Development and Gunicorn bind address |
 | `BG_API_KEY` | Empty | API credential |
-| `DEFAULT_MODEL` | `birefnet-general-lite` | Default inference and readiness model |
+| `DEFAULT_MODEL` | `u2netp` | Default inference and readiness model |
 | `U2NET_HOME` | `~/.u2net` | Rembg weights directory, subject to Rembg's `XDG_DATA_HOME` fallback |
 | `MAX_UPLOAD_MB` | `10` | Maximum file in MiB. Request limit adds 64 KiB for multipart framing |
 | `MAX_IMAGE_PIXELS` | `25000000` | Pixel limit for both decoded input and output canvas |
@@ -48,20 +48,22 @@ Flask serves local development traffic at `http://127.0.0.1:5000`. Process envir
 | `DEFAULT_OUTPUT_FORMAT`, `DEFAULT_OUTPUT_QUALITY` | `JPEG`, `95` | Encoding defaults |
 | `MAX_CONCURRENT_REQUESTS` | `1` | Processing slots per process |
 | `MODEL_CACHE_SIZE` | `1` | Least-recently-used session cache per process |
-| `OMP_NUM_THREADS` | `2` | ONNX Runtime intra-op and inter-op thread count |
-| `REQUEST_TIMEOUT` | `120` | Gunicorn worker silence timeout in seconds |
+| `OMP_NUM_THREADS` | `2` | ONNX Runtime threads per inference |
+| `WARMUP_DEFAULT_MODEL` | Unset | Set to `1` to load the default session when Gunicorn starts |
+| `REQUEST_TIMEOUT` | `180` | Gunicorn worker silence timeout in seconds |
 | `GUNICORN_THREADS` | `2` | HTTP threads in the single Gunicorn worker |
 
 ## Architecture and models
 
 Blueprints expose liveness, readiness, model discovery and image processing. The upload route authenticates before parsing the body, then acquires a processing slot. The service checks the file content, decodes the image, applies EXIF orientation and asks Rembg for a foreground mask. Pillow combines the mask with existing alpha, then renders the requested background and canvas without stretching the subject. The HTTP handler returns the encoded bytes directly. Werkzeug may spool large multipart uploads to OS temporary files, which it closes when the request ends. Only the local CLI writes persistent images.
 
-ONNX Runtime uses the CPU execution provider and releases intermediate buffers instead of retaining an allocation arena. The model manager initializes sessions on demand, serializes initialization and reuses sessions across requests in the same process. Rembg can fetch weights from its fixed release URLs on first use. For an offline host, provision the weights in the configured cache before starting the service. Model discovery does not initialize sessions.
+ONNX Runtime runs on CPU. U²-Net Lite reuses inference buffers, while larger models release those allocations between requests. The model manager serializes initialization and reuses sessions in the same process. Run `python -m app.models_cli` to download and verify the default weights before starting the service, or pass explicit model names to prepare additional models. Model discovery does not initialize sessions.
 
 | Model | Profile |
 |---|---|
-| `u2net` | Fast general-purpose |
-| `birefnet-general-lite` | Balanced, default |
+| `u2netp` | Fastest on CPU, default |
+| `u2net` | Full U²-Net |
+| `birefnet-general-lite` | Higher-detail BiRefNet model |
 | `birefnet-general` | High quality, higher resource use |
 
 ## REST API
@@ -69,7 +71,8 @@ ONNX Runtime uses the CPU execution provider and releases intermediate buffers i
 | Method and path | Result |
 |---|---|
 | `GET /` | Application name, version and running status |
-| `GET /api/v1/health` | Default model readiness and CPU device. Returns 503 when initialization fails or all processing slots are busy |
+| `GET /api/v1/health` | Default model readiness and CPU device. A cached model stays healthy while requests are processing |
+| `GET /api/v1/auth` | Checks `X-API-Key` without allocating an inference slot. Returns 204 for a valid key or 401 otherwise |
 | `GET /api/v1/models` | Available names and descriptions, plus `default_model` |
 | `POST /api/v1/remove-background` | Binary output with `Content-Type`, attachment filename and `X-Processing-Duration-Ms` |
 
@@ -82,7 +85,7 @@ Send `X-API-Key` on processing requests. Submit `multipart/form-data` with these
 | `transparent` | `false` | `true` forces transparency. Select PNG or WebP with either transparency option |
 | `format` | `JPEG` | JPEG (or JPG), PNG or WebP |
 | `quality` | `95` | Integer 1–100, used for JPEG and WebP |
-| `model` | `birefnet-general-lite` | Any model listed above |
+| `model` | `DEFAULT_MODEL` | Any model listed above |
 | `width`, `height` | Original | Positive integers up to 16,383, subject to the output pixel limit |
 | `maintain_aspect_ratio` | `true` | With one requested dimension, derive the other proportionally. Set false to retain the unspecified original dimension plus padding. The subject always fits proportionally |
 | `center_subject` | `false` | Center the visible subject using its alpha bounds |

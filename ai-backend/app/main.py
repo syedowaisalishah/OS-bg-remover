@@ -48,7 +48,7 @@ def create_app(overrides=None, *, model_manager=None, inference=None):
     def api_error(error):
         response, status = error_response(error.status, error.code, error.message)
         if status == 429:
-            response.headers["Retry-After"] = "5"
+            response.headers["Retry-After"] = str(error.retry_after)
         return response, status
 
     @app.errorhandler(ModelUnavailable)

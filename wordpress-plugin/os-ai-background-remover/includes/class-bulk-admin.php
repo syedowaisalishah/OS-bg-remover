@@ -41,7 +41,7 @@ final class Bulk_Admin {
 			return new \WP_Error( 'invalid_config', 'Select at least one product status and type.' );
 		}
 		$options = Image_Processor::options( $request + array(
-			'model' => 'birefnet-general-lite', 'background' => '#FFFFFF', 'format' => 'JPEG', 'quality' => '95',
+			'model' => Settings::get()['wc_model'], 'background' => '#FFFFFF', 'format' => 'JPEG', 'quality' => '95',
 		) );
 		if ( is_wp_error( $options ) ) {
 			return $options;

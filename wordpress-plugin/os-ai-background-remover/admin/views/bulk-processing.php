@@ -3,7 +3,10 @@ namespace OSBG;
 
 defined( 'ABSPATH' ) || exit;
 if ( ! Bulk_Admin::allowed() || ! WooCommerce::available() ) {
-	echo '<p class="osbg-notice">Bulk campaigns require WooCommerce and store administrator permissions.</p>';
+	printf(
+		'<p class="osbg-notice">Store campaigns require WooCommerce and store administrator permissions. <a href="%s">Process a batch of photos</a>.</p>',
+		esc_url( Admin::url( 'osbg-single' ) )
+	);
 	return;
 }
 $id = absint( Security::value( $_GET, 'campaign' ) );
@@ -47,7 +50,7 @@ $product_counts = ! $campaign ? wp_count_posts( 'product' ) : null;
 				<label>Product statuses<select name="statuses[]" multiple size="3"><option value="publish" selected>Published</option><option value="draft" selected>Draft</option><option value="private" selected>Private</option></select></label>
 				<label>Product types<select name="types[]" multiple size="4"><option selected value="simple">Simple</option><option selected value="variable">Variable</option><option selected value="grouped">Grouped</option><option selected value="external">External</option></select></label>
 				<label>Background<input type="color" name="background" value="#ffffff"></label>
-				<label>AI model<select name="model"><?php foreach ( Settings::models() as $model => $label ) : ?><option value="<?php echo esc_attr( $model ); ?>" <?php selected( $model, 'u2net' ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
+				<label>AI model<select name="model"><?php foreach ( Settings::models() as $model => $label ) : ?><option value="<?php echo esc_attr( $model ); ?>" <?php selected( $model, $settings['wc_model'] ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
 				<label>Output format<select name="format"><option>JPEG</option><option>PNG</option><option>WEBP</option></select></label>
 				<label>Quality<input type="number" name="quality" value="95" min="1" max="100" required></label>
 				<label>Width in pixels<input type="number" name="width" min="1" max="16383" placeholder="Original"></label>

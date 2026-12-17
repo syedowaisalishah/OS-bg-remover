@@ -11,15 +11,25 @@ def test_startup_and_health(client, app):
     factory = app.extensions["model_manager"].session_factory
     assert client.get("/").json["status"] == "running"
     listed = client.get("/api/v1/models").json
-    assert listed["default_model"] == "birefnet-general-lite"
-    assert len(listed["models"]) == 3
+    assert listed["default_model"] == "u2netp"
+    assert "u2netp" in {model["name"] for model in listed["models"]}
     factory.assert_not_called()
 
     assert client.get("/api/v1/health").json == {
-        "status": "healthy", "model": "birefnet-general-lite", "device": "CPU",
+        "status": "healthy", "model": "u2netp", "device": "CPU",
     }
     assert client.get("/api/v1/health").status_code == 200
-    factory.assert_called_once_with("birefnet-general-lite", providers=["CPUExecutionProvider"])
+    factory.assert_called_once_with("u2netp", providers=["CPUExecutionProvider"])
+
+
+def test_warm_health_and_auth_work_while_inference_is_busy(client, app):
+    assert client.get("/api/v1/health").status_code == 200
+    app.config["RATE_LIMIT_PER_MINUTE"] = 1
+    with app.extensions["processing_admission"]:
+        assert client.get("/api/v1/health").status_code == 200
+        assert client.get("/api/v1/auth").status_code == 401
+        for _ in range(2):
+            assert client.get("/api/v1/auth", headers={"X-API-Key": "test-only-key"}).status_code == 204
 
 
 def test_unavailable_model(client, app, submit):

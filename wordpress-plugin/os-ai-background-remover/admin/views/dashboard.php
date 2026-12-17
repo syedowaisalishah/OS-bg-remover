@@ -20,7 +20,7 @@ $ready = is_array( $connection ) && ! empty( $connection['connected'] );
 		<div>
 			<h2>Try one photo</h2>
 			<p>Check the white background on a sample before you touch the catalog. Use Fast — U²-Net.</p>
-			<a class="button" href="<?php echo esc_url( Admin::url( 'osbg-single' ) ); ?>">Open the sample tool</a>
+			<a class="button" href="<?php echo esc_url( Admin::url( 'osbg-single' ) ); ?>">Remove backgrounds from photos</a>
 		</div>
 	</li>
 	<li>

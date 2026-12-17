@@ -4,19 +4,18 @@ namespace OSBG;
 defined( 'ABSPATH' ) || exit;
 $is_media = 'osbg-media' === $page;
 ?>
-<p class="osbg-lead">This page only makes a sample. It does not change a product. For a catalog, use Product galleries or Process the store.</p>
 <div class="osbg-grid osbg-workspace" data-osbg-uploader>
 	<form class="osbg-card" data-osbg-form>
-		<h2>Source image</h2>
+		<h2>Photos</h2>
 		<div class="osbg-drop" data-osbg-drop>
 			<span class="dashicons dashicons-upload" aria-hidden="true"></span>
-			<p>Drop a JPEG, PNG or WebP here</p>
-			<p class="osbg-muted">Up to <?php echo esc_html( size_format( Security::upload_limit() ) ); ?></p>
+			<p>Drop JPEG, PNG or WebP photos here</p>
+			<p class="osbg-muted">Up to 20 photos, <?php echo esc_html( size_format( Security::upload_limit() ) ); ?> each</p>
 			<div class="osbg-actions">
-				<button class="button <?php echo $is_media ? '' : 'button-primary'; ?>" type="button" data-osbg-browse>Choose File</button>
+				<button class="button <?php echo $is_media ? '' : 'button-primary'; ?>" type="button" data-osbg-browse>Choose Photos</button>
 				<button class="button <?php echo $is_media ? 'button-primary' : ''; ?>" type="button" data-osbg-media>Media Library</button>
 			</div>
-			<input type="file" accept="image/jpeg,image/png,image/webp" data-osbg-file hidden>
+			<input type="file" accept="image/jpeg,image/png,image/webp" data-osbg-file multiple hidden>
 		</div>
 		<p class="osbg-source-name" data-osbg-source>No image selected</p>
 		<h2>Processing options</h2>
@@ -36,11 +35,13 @@ $is_media = 'osbg-media' === $page;
 		<div class="osbg-actions osbg-submit">
 			<button class="button button-primary" type="submit" data-osbg-process disabled>Remove Background</button>
 			<button class="button" type="reset">Reset</button>
+			<button class="button" type="button" data-osbg-stop hidden>Stop after this photo</button>
 			<span class="spinner" data-osbg-spinner></span>
 		</div>
 	</form>
 	<section class="osbg-card">
 		<h2>Before and after</h2>
+		<label data-osbg-photo-picker hidden>Review photo <select data-osbg-photos></select></label>
 		<div class="osbg-compare">
 			<figure><figcaption>Original</figcaption><div class="osbg-preview" data-osbg-original-box><span>Select an image</span><img alt="Original image" hidden></div><p data-osbg-input-meta></p></figure>
 			<figure><figcaption>Processed</figcaption><div class="osbg-preview" data-osbg-result-box><span>Processed image appears here</span><img alt="Processed image" hidden></div><p data-osbg-output-meta></p></figure>
@@ -48,6 +49,7 @@ $is_media = 'osbg-media' === $page;
 		<div class="osbg-actions">
 			<a class="button" data-osbg-download download hidden>Download</a>
 			<button class="button button-primary" type="button" data-osbg-save hidden>Save to Media Library</button>
+			<button class="button" type="button" data-osbg-save-all hidden>Save All to Media Library</button>
 			<a data-osbg-edit hidden>Edit Media Attachment</a>
 		</div>
 		<p data-osbg-status class="osbg-status" role="status" aria-live="polite"></p>

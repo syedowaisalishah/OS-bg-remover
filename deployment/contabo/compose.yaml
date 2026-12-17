@@ -1,0 +1,59 @@
+name: osbg-contabo
+
+x-logs: &logs
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  backend:
+    build:
+      context: ../../ai-backend
+      args:
+        PYTHON_IMAGE: python:3.11-slim
+    environment:
+      APP_ENV: production
+      APP_HOST: 0.0.0.0
+      BG_API_KEY: ${OSBG_API_KEY:?Set a private API key in deployment/contabo/.env}
+      DEFAULT_MODEL: ${OSBG_DEFAULT_MODEL:-u2netp}
+      WARMUP_DEFAULT_MODEL: "1"
+      NUMBA_CACHE_DIR: /models/numba-cache
+      OMP_NUM_THREADS: ${OSBG_CPU_THREADS:-2}
+      MODEL_CACHE_SIZE: ${OSBG_MODEL_CACHE_SIZE:-1}
+      BG_RATE_LIMIT_PER_MINUTE: ${OSBG_RATE_LIMIT_PER_MINUTE:-60}
+      GUNICORN_THREADS: "3"
+      REQUEST_TIMEOUT: "180"
+    volumes:
+      - models:/models
+    restart: unless-stopped
+    stop_grace_period: 190s
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:5000/api/v1/health', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    logging: *logs
+
+  proxy:
+    image: caddy:2.10-alpine
+    environment:
+      OSBG_API_DOMAIN: ${OSBG_API_DOMAIN:?Set the API hostname in deployment/contabo/.env}
+    ports:
+      - "${OSBG_BIND_IP:-0.0.0.0}:${OSBG_HTTP_PORT:-80}:80"
+      - "${OSBG_BIND_IP:-0.0.0.0}:${OSBG_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logs
+
+volumes:
+  models:
+  caddy-data:
+  caddy-config:

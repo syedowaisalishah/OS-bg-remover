@@ -62,7 +62,8 @@ def test_disabled_and_unknown_keys_are_rejected(tmp_path):
     assert unknown.status_code == 401
 
 
-def test_rate_limit_is_per_website(tmp_path):
+def test_rate_limit_is_per_website(tmp_path, monkeypatch):
+    monkeypatch.setattr("app.services.rate_limit.monotonic", lambda: 100.0)
     store = KeyStore(tmp_path / "keys.json")
     _, token = store.create("Shop C", 1)
     client = _app(tmp_path).test_client()
@@ -80,4 +81,4 @@ def test_rate_limit_is_per_website(tmp_path):
     )
     assert first.status_code == 200
     assert second.status_code == 429
-    assert second.headers["Retry-After"] == "5"
+    assert second.headers["Retry-After"] == "60"

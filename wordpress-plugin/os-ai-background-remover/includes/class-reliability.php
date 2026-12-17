@@ -178,7 +178,7 @@ final class Reliability {
 			self::audit( 'circuit_open', 'critical', 'AI requests are paused until the API credentials are corrected.' );
 			return;
 		}
-		if ( ! in_array( $code, Bulk_Queue::TRANSIENT_ERRORS, true ) ) {
+		if ( 'backend_busy' === $code || ! in_array( $code, Bulk_Queue::TRANSIENT_ERRORS, true ) ) {
 			return;
 		}
 		$state['failures'] = (int) $state['failures'] + 1;
