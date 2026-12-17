@@ -1,0 +1,9 @@
+api_key.txt
+apki_key.txt
+.env
+.env.*
+!.env.example
+production.env
+/rembg/
+.tools/
+.staging/
