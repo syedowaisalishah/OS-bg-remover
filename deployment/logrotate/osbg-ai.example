@@ -1,0 +1,8 @@
+/opt/osbg-ai/shared/logs/*.log {
+    weekly
+    rotate 8
+    compress
+    missingok
+    notifempty
+    copytruncate
+}

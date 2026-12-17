@@ -1,0 +1,9 @@
+# One WordPress account, every minute. Replace the paths.
+# This starts due work. It does not finish a gallery image within that minute.
+# Do not install this line until `wp` can see the site as this user.
+#
+# * * * * * /usr/bin/flock -n /home/CPANEL_USER/osbg-cron.lock /usr/local/bin/wp cron event run --due-now --path=/home/CPANEL_USER/public_html --quiet
+#
+# The plugin groups are osbg-gallery-processing, osbg-bulk-processing,
+# osbg-automatic-processing, and osbg-maintenance. WooCommerce Action Scheduler
+# runs due actions across groups when this command uses --due-now.

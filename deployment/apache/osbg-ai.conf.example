@@ -1,0 +1,11 @@
+# cPanel userdata include example. Place a copy under the account include
+# directory that survives EasyApache rebuilds, then run the cPanel rebuild
+# command for that account. Replace API_SUBDOMAIN. Do not edit httpd.conf.
+
+<IfModule proxy_http_module>
+    ProxyPreserveHost On
+    RequestHeader set X-Forwarded-Proto "https"
+    ProxyPass / http://127.0.0.1:5000/
+    ProxyPassReverse / http://127.0.0.1:5000/
+    LimitRequestBody 12582912
+</IfModule>

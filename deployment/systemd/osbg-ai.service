@@ -1,0 +1,19 @@
+[Unit]
+Description=OS AI Background Removal API
+After=network.target
+
+[Service]
+Type=simple
+User=osbg-ai
+Group=osbg-ai
+WorkingDirectory=/opt/osbg-ai/current
+EnvironmentFile=/opt/osbg-ai/shared/config/production.env
+ExecStart=/opt/osbg-ai/current/venv/bin/gunicorn --config gunicorn.conf.py wsgi:application
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=60
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
