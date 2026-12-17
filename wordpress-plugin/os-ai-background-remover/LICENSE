@@ -1,0 +1,14 @@
+OS AI Background Remover is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by the Free
+Software Foundation, either version 2 of the License, or (at your option) any
+later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details:
+
+https://www.gnu.org/licenses/gpl-2.0.html
+
+The plugin does not bundle the Python backend, Rembg, ONNX Runtime, or BiRefNet
+model weights. Those components have their own licenses. See docs/SECURITY_GUIDE.md
+and the backend THIRD_PARTY_NOTICES.md before redistributing them.
