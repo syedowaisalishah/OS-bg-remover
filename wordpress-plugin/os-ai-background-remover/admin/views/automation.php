@@ -111,7 +111,7 @@ $buttons = static function ( array $operations, int $job = 0 ) use ( $admin_post
 				foreach ( $policy['category_rules'] as $id => $rule ) {
 					echo esc_textarea( $id . ',' . $rule['model'] . ',' . $rule['background'] . "\n" );
 				}
-			?></textarea><small>Enter one category ID, model identifier and hex color per line. Model identifiers are u2netp, u2net, birefnet-general-lite and birefnet-general.</small></label>
+			?></textarea><small>Enter one category ID, model identifier and hex color per line. Model identifiers are u2net-product, u2netp, u2net, birefnet-general-lite and birefnet-general.</small></label>
 			<label>Debounce (seconds)<input type="number" name="debounce" min="5" max="300" value="<?php echo esc_attr( $policy['debounce'] ); ?>"></label>
 			<label>Reconciliation interval (hours)<input type="number" name="interval" min="1" max="168" value="<?php echo esc_attr( $policy['interval'] ); ?>"></label>
 			<label>Maximum retries<input type="number" name="retries" min="0" max="3" value="<?php echo esc_attr( $policy['retries'] ); ?>"></label>

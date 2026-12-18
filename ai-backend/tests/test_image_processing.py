@@ -74,3 +74,26 @@ def test_single_axis_resize_retains_other_canvas_dimension(submit):
     with Image.open(BytesIO(response.data)) as result:
         assert result.size == (64, 24)
         assert result.getchannel("A").getbbox() == (16, 0, 32, 24)
+
+
+def test_product_model_removes_faint_spill_and_shares_u2net_session(submit, app):
+    service = app.extensions["background_remover"]
+    manager = app.extensions["model_manager"]
+
+    def inference(image, **kwargs):
+        mask = Image.new("L", image.size, 100)
+        mask.paste(240, (0, 0, 10, image.height))
+        mask.paste(185, (10, 0, 20, image.height))
+        return mask
+
+    service.inference = inference
+    raw = submit(model="u2net", background="transparent", format="PNG")
+    clean = submit(model="u2net-product", background="transparent", format="PNG")
+    assert raw.status_code == clean.status_code == 200
+    with Image.open(BytesIO(raw.data)) as baseline, Image.open(BytesIO(clean.data)) as refined:
+        assert baseline.getpixel((25, 0))[3] == 100
+        assert refined.getpixel((25, 0))[3] == 0
+        assert refined.getpixel((0, 0))[3] == 255
+        assert 0 < refined.getpixel((15, 0))[3] < 255
+    assert manager.is_loaded("u2net-product")
+    manager.session_factory.assert_called_once_with("u2net", providers=["CPUExecutionProvider"])

@@ -30,7 +30,7 @@ docker compose run --rm -T cli plugin activate os-ai-background-remover
 
 Sign in at [WordPress Admin](http://127.0.0.1:8080/wp-admin/) as `osbg-admin` with the password in `.staging/wp-admin-password`. Open **OS Background Remover → Remove backgrounds** and choose one or more photos. Select **Transparent** for a PNG or WebP cutout. Keep the tab open for a photo batch, then download each result or use **Save All to Media Library**.
 
-Compose supplies the local API key to WordPress and the backend and warms rembg U²-Net Lite at startup. On an existing site, choose **Fastest — U²-Net Lite** in Settings to switch from a saved model selection. WooCommerce gallery campaigns can use a different model.
+Compose supplies the local API key to WordPress and the backend and warms rembg U²-Net Lite at startup. On an existing site, choose **Fastest — U²-Net Lite** in Settings to switch from a saved model selection. For opaque product photos, choose **Fast + Clean — Product Photos** to use full U²-Net with a tighter mask that reduces faint background spill. It can trim fine or translucent details. Set OSBG_LOCAL_MODEL=u2net-product in the root local environment file and recreate the backend to warm this preset at startup. WooCommerce gallery campaigns can use a different model.
 
 For product galleries, install a WooCommerce release that supports the local WordPress version. With the included WordPress 6.9 image, the tested WooCommerce version is 10.8.1. The local cron service runs queued campaigns even when the browser tab closes.
 

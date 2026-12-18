@@ -6,8 +6,10 @@ import onnxruntime as ort
 from rembg.sessions import BiRefNetSessionGeneral, BiRefNetSessionGeneralLite, U2netpSession, U2netSession
 
 FAST_MODEL = "u2netp"
+PRODUCT_MODEL = "u2net-product"
 MODELS = {
     FAST_MODEL: "Fastest CPU model for everyday photos and batches",
+    PRODUCT_MODEL: "Full U²-Net with background spill cleanup for opaque products",
     "u2net": "Full U²-Net general-purpose background removal",
     "birefnet-general-lite": "Balanced quality and CPU resource usage",
     "birefnet-general": "High-quality general-purpose background removal",
@@ -70,14 +72,19 @@ class ModelManager:
         if not self.lock.acquire(blocking=False):
             return False
         try:
-            return name in self.sessions
+            return self.session_name(name) in self.sessions
         finally:
             self.lock.release()
+
+    @staticmethod
+    def session_name(name):
+        return "u2net" if name == PRODUCT_MODEL else name
 
     def get(self, name):
         if name not in MODELS:
             raise ValueError("Unsupported model")
 
+        name = self.session_name(name)
         with self.lock:
             if name not in self.sessions:
                 if len(self.sessions) >= self.cache_size:

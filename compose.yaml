@@ -62,7 +62,7 @@ services:
       APP_ENV: development
       APP_HOST: 127.0.0.1
       BG_API_KEY: ${OSBG_LOCAL_API_KEY:?Set OSBG_LOCAL_API_KEY in .env}
-      DEFAULT_MODEL: u2netp
+      DEFAULT_MODEL: ${OSBG_LOCAL_MODEL:-u2netp}
       WARMUP_DEFAULT_MODEL: "1"
       MODEL_CACHE_SIZE: "2"
     volumes:

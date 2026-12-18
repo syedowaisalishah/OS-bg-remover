@@ -9,6 +9,7 @@ final class Settings {
 
 	public static function models(): array {
 		return array(
+			'u2net-product' => 'Fast + Clean — Product Photos',
 			self::FAST_MODEL => 'Fastest — U²-Net Lite',
 			'u2net' => 'Standard — U²-Net',
 			'birefnet-general-lite' => 'Balanced — BiRefNet General Lite',

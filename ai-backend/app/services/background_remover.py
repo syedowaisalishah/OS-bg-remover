@@ -4,7 +4,11 @@ from PIL import ImageChops
 from rembg import remove
 
 from app.services.image_processor import canvas_size, decode_image, render
+from app.services.model_manager import PRODUCT_MODEL
 from app.utils.validators import Options
+
+# Suppress faint upholstery and shadows while keeping a graded transition at the cutout edge.
+PRODUCT_ALPHA = [round(255 * min(1, max(0, (alpha - 145) / 80))) for alpha in range(256)]
 
 
 @dataclass(frozen=True)
@@ -25,6 +29,8 @@ class BackgroundRemover:
         size = canvas_size(original.size, options, self.max_pixels)
         session = self.models.get(options.model)
         mask = self.inference(original, session=session, only_mask=True).convert("L")
+        if options.model == PRODUCT_MODEL:
+            mask = mask.point(PRODUCT_ALPHA)
         original.putalpha(ImageChops.multiply(original.getchannel("A"), mask))
         return ProcessedImage(render(original, size, options), original.size, size)
 
