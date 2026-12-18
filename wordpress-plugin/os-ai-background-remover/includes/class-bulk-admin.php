@@ -62,6 +62,7 @@ final class Bulk_Admin {
 			'timeout' => max( 10, min( 300, absint( Security::value( $request, 'timeout', '180' ) ) ) ),
 			'reserve_bytes' => min( 102400, absint( Security::value( $request, 'reserve_mb', '256' ) ) ) * 1024 * 1024,
 			'start' => gmdate( 'Y-m-d H:i:s', $start ), 'options' => $options,
+			'autostart' => '1' === Security::value( $request, 'autostart' ),
 		);
 	}
 
@@ -72,6 +73,7 @@ final class Bulk_Admin {
 		if ( ! WooCommerce::available() || ! did_action( 'action_scheduler_init' ) ) {
 			wp_send_json_error( array( 'message' => 'WooCommerce and Action Scheduler must be active.' ), 503 );
 		}
+		Reliability::storage_check();
 		$request = wp_unslash( $_POST );
 		$operation = Security::value( $request, 'operation' );
 		if ( 'search' === $operation ) {
@@ -95,6 +97,12 @@ final class Bulk_Admin {
 		$campaign = Campaigns::get( $id );
 		if ( ! $campaign ) {
 			wp_send_json_error( array( 'message' => 'Campaign not found.' ), 404 );
+		}
+		if ( 'work' === $operation ) {
+			$note = Bulk_Queue::work( $id );
+			$report = Campaigns::report( Campaigns::get( $id ) );
+			$report['note'] = $note;
+			wp_send_json_success( $report );
 		}
 		if ( 'status' !== $operation ) {
 			$result = Database::lock( 'campaign-control-' . $id, static function () use ( $id, $operation, $request ) {

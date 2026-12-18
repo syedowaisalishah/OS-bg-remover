@@ -115,6 +115,7 @@ final class Campaigns {
 			Gallery_Jobs::table(), $id, 'completed'
 		) );
 		$avg = $completed ? (int) round( (int) $totals['completed']['duration'] / $completed ) : 0;
+		$config = json_decode( $campaign['config'], true );
 		$stats = json_decode( $campaign['scan_totals'], true ) ?: array();
 		$stats['unique_sources'] = (int) $wpdb->get_var( $wpdb->prepare(
 			'SELECT COUNT(DISTINCT original_id) FROM %i WHERE campaign_id=%d AND status<>%s', Gallery_Jobs::table(), $id, 'excluded'
@@ -127,6 +128,7 @@ final class Campaigns {
 			'storage_bytes' => array_sum( array_column( $totals, 'storage_bytes' ) ),
 			'elapsed_seconds' => $campaign['started_at'] ? max( 0, strtotime( ( $campaign['completed_at'] ?: Gallery_Jobs::now() ) . ' UTC' ) - strtotime( $campaign['started_at'] . ' UTC' ) ) : 0,
 			'recent_products' => array_values( array_unique( array_map( 'intval', $recent ) ) ), 'scan' => $stats,
+			'autostart' => ! empty( $config['autostart'] ),
 		);
 	}
 }

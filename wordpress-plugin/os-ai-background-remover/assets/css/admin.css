@@ -29,7 +29,11 @@
 .osbg-header h1 { margin: 8px 0 0; padding: 0; font-size: clamp(32px, 4vw, 46px); line-height: .95; letter-spacing: -.04em; font-weight: 680; color: var(--osbg-ink); }
 .osbg-brand { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--osbg-accent); }
 .osbg-promise { max-width: 280px; margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--osbg-ink); color: #f6f3ec; font-size: 14px; line-height: 1.45; }
-.osbg-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0 22px; }
+.osbg-nav { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr); gap: 10px; margin: 14px 0 22px; }
+.osbg-status-line { margin: 0 0 14px; font-size: 22px; line-height: 1.35; font-weight: 650; }
+.osbg-steps { margin: 0 0 16px; padding-left: 18px; }
+.osbg-steps li + li { margin-top: 6px; }
+.osbg-start .button-primary { margin-bottom: 8px; }
 .osbg-nav-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; background: #fff; border: 1px solid var(--osbg-border); border-radius: 16px; }
 .osbg-nav-group > span { width: 100%; padding: 2px 8px 0; color: var(--osbg-muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .osbg-nav a { padding: 7px 10px; border-radius: 999px; text-decoration: none; color: var(--osbg-text); }

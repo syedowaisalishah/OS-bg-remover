@@ -70,12 +70,12 @@ On the VPS, replace api.yourdomain.com on the first line. The following commands
 
 If you get a message that the file already exists, use nano deployment/contabo/.env to review the existing configuration and keep its key. The local WordPress password and API key stay on your computer.
 
-In the same SSH session, run these commands. The first build downloads the Python image and dependencies. The prefetch step checks and saves the full U²-Net weights in a persistent Docker volume.
+In the same SSH session, run these commands. The first build downloads the Python image and dependencies. The Fast + Clean preset uses the full U²-Net weights, so the prefetch command uses `u2net` and saves the weights in a persistent Docker volume.
 
     stack=(docker compose --env-file deployment/contabo/.env -f deployment/contabo/compose.yaml)
     "${stack[@]}" config --quiet
     "${stack[@]}" build backend
-    "${stack[@]}" run --rm --no-deps backend python -m app.models_cli
+    "${stack[@]}" run --rm --no-deps backend python -m app.models_cli u2net
     "${stack[@]}" up -d --wait
     "${stack[@]}" ps
     curl --fail --silent --show-error "https://$API_DOMAIN/api/v1/health"

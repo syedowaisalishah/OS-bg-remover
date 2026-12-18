@@ -60,8 +60,8 @@ final class Gallery_Admin {
 		$counts = $summary['counts'];
 		?>
 		<p data-gallery-summary data-active="<?php echo esc_attr( $counts['pending'] + $counts['processing'] ); ?>">
-			<?php echo esc_html( sprintf( '%s · %d completed · %d pending · %d processing · %d failed · %d conflicts',
-				$summary['status'], $counts['completed'], $counts['pending'], $counts['processing'], $counts['failed'], $counts['conflict'] ) ); ?>
+			<?php echo esc_html( sprintf( '%d whitened · %d waiting · %d working now · %d need a look',
+				$counts['completed'], $counts['pending'], $counts['processing'], $counts['failed'] + $counts['conflict'] ) ); ?>
 		</p>
 		<?php
 	}

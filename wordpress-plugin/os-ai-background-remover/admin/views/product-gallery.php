@@ -26,24 +26,24 @@ $history = Gallery_Jobs::rows( $product_id, 20, ( $history_page - 1 ) * 20 );
 	<a href="<?php echo esc_url( get_edit_post_link( $product_id, 'raw' ) ); ?>">Edit Product</a>
 	<?php Gallery_Admin::summary( $summary ); ?>
 	<div class="osbg-actions">
-		<button class="button button-primary" type="button" data-operation="queue" <?php disabled( 0, $eligible ); ?>>Process All Gallery Images</button>
-		<?php if ( $summary['counts']['failed'] + $summary['counts']['conflict'] ) : ?><button type="button" class="button" data-operation="retry">Retry Failed Images</button><?php endif; ?>
-		<?php if ( $summary['counts']['pending'] ) : ?><button type="button" class="button" data-operation="cancel">Cancel Pending Jobs</button><?php endif; ?>
-		<?php if ( array_intersect( $gallery, array_keys( $maps ) ) ) : ?><button type="button" class="button" data-operation="restore">Restore Original Gallery</button><?php endif; ?>
+		<button class="button button-primary" type="button" data-operation="queue" <?php disabled( 0, $eligible ); ?>>Whiten these gallery photos</button>
+		<?php if ( $summary['counts']['failed'] + $summary['counts']['conflict'] ) : ?><button type="button" class="button" data-operation="retry">Try the failed photos again</button><?php endif; ?>
+		<?php if ( $summary['counts']['pending'] ) : ?><button type="button" class="button" data-operation="cancel">Stop photos still waiting</button><?php endif; ?>
+		<?php if ( array_intersect( $gallery, array_keys( $maps ) ) ) : ?><button type="button" class="button" data-operation="restore">Put the original photos back</button><?php endif; ?>
 	</div>
 	<p class="osbg-status" data-gallery-feedback role="status"></p>
 </section>
 <section class="osbg-card">
-	<h2>Featured Image — Protected</h2>
+	<h2>Front photo — left as it is</h2>
 	<div class="osbg-featured">
 		<?php echo wp_kses_post( wp_get_attachment_image( $featured, array( 80, 80 ) ) ); ?>
-		<span><?php echo esc_html( $featured ? 'Protected featured image #' . $featured : 'No featured image assigned' ); ?></span>
+		<span><?php echo esc_html( $featured ? 'This photo stays exactly as it is.' : 'This product has no front photo yet. Add one in Product image before whitening the gallery.' ); ?></span>
 	</div>
 	<?php $variation_ids = array_diff( $protected, array( $featured ) ); ?>
-	<?php if ( $variation_ids ) : ?><p><?php echo esc_html( 'Protected variation images: #' . implode( ', #', $variation_ids ) ); ?></p><?php endif; ?>
+	<?php if ( $variation_ids ) : ?><p>Variation photos stay as they are too.</p><?php endif; ?>
 </section>
 <section class="osbg-card">
-	<h2>Gallery images</h2>
+	<h2>Gallery photos — these get a white background</h2>
 	<?php if ( ! $gallery ) : ?><p class="osbg-empty">This product has no gallery images.</p><?php endif; ?>
 	<div class="osbg-gallery">
 	<?php foreach ( $gallery as $id ) : ?>
@@ -57,7 +57,7 @@ $history = Gallery_Jobs::rows( $product_id, 20, ( $history_page - 1 ) * 20 );
 		?>
 		<article class="osbg-gallery-item">
 			<?php echo wp_kses_post( wp_get_attachment_image( $id, 'medium' ) ); ?>
-			<strong><?php echo esc_html( 'Attachment #' . $id ); ?></strong>
+			<strong><?php echo esc_html( 'Photo ' . $id ); ?></strong>
 			<?php
 			$path = Media::path( $id );
 			$actual = is_wp_error( $path ) ? $path : Security::image( $path, Security::MAX_OUTPUT );
@@ -65,7 +65,7 @@ $history = Gallery_Jobs::rows( $product_id, 20, ( $history_page - 1 ) * 20 );
 				echo '<span>' . esc_html( $actual['width'] . ' × ' . $actual['height'] . ' px · ' . size_format( $actual['bytes'] ) ) . '</span>';
 			}
 			?>
-			<span class="osbg-badge" data-gallery-image="<?php echo esc_attr( $original ); ?>"><?php echo esc_html( $locked ? 'Protected image' : ( $job ? ucfirst( $job['status'] ) : ( is_wp_error( $info ) ? $info->get_error_message() : 'Eligible gallery image' ) ) ); ?></span>
+			<span class="osbg-badge" data-gallery-image="<?php echo esc_attr( $original ); ?>"><?php echo esc_html( $locked ? 'Stays as it is' : ( $job ? Admin::plain_status( $job['status'] ) : ( is_wp_error( $info ) ? $info->get_error_message() : 'Ready' ) ) ); ?></span>
 			<?php if ( $job && $job['error'] ) : ?><span><?php echo esc_html( $job['error'] ); ?></span><?php endif; ?>
 			<?php if ( $mapping ) : ?>
 				<details><summary>Compare</summary>
@@ -74,29 +74,29 @@ $history = Gallery_Jobs::rows( $product_id, 20, ( $history_page - 1 ) * 20 );
 					<p>Processed #<?php echo esc_html( (string) $id ); ?></p>
 					<?php echo wp_kses_post( wp_get_attachment_image( $id, 'medium' ) ); ?>
 				</details>
-				<?php if ( ! $locked ) : ?><button class="button" type="button" data-operation="restore" data-image="<?php echo esc_attr( $id ); ?>">Restore Original</button><?php endif; ?>
+				<?php if ( ! $locked ) : ?><button class="button" type="button" data-operation="restore" data-image="<?php echo esc_attr( $id ); ?>">Put the original back</button><?php endif; ?>
 			<?php elseif ( ! $locked && ! $active && ! is_wp_error( $info ) ) : ?>
 				<?php foreach ( Database::mappings( $original ) as $mapped ) : ?>
 					<?php if ( 'attachment' === get_post_type( $mapped ) && current_user_can( 'edit_post', $mapped ) ) : ?>
 						<a href="<?php echo esc_url( get_edit_post_link( $mapped, 'raw' ) ); ?>"><?php echo esc_html( 'Processed attachment #' . $mapped ); ?></a>
 					<?php endif; ?>
 				<?php endforeach; ?>
-				<button class="button" type="button" data-operation="queue" data-image="<?php echo esc_attr( $id ); ?>">Remove Background</button>
+				<button class="button" type="button" data-operation="queue" data-image="<?php echo esc_attr( $id ); ?>">Whiten this photo</button>
 			<?php endif; ?>
 		</article>
 	<?php endforeach; ?>
 	</div>
 </section>
 <section class="osbg-card">
-	<h2>Gallery history</h2>
+	<h2>What happened to these photos</h2>
 	<?php if ( ! $history ) : ?><p>No gallery jobs yet.</p><?php else : ?>
 	<div class="osbg-table-scroll"><table class="widefat striped">
-		<thead><tr><th>Original</th><th>Processed</th><th>Status</th><th>Attempts</th><th>Inference</th><th>Updated (UTC)</th></tr></thead>
+		<thead><tr><th>Photo</th><th>White background</th><th>Status</th><th>Tries</th><th>Time</th><th>Updated</th></tr></thead>
 		<tbody>
 		<?php foreach ( $history as $job ) : ?>
 			<tr><td><?php echo esc_html( '#' . $job['original_id'] . ' · position ' . ( (int) $job['position'] + 1 ) ); ?></td>
 			<td><?php echo esc_html( $job['processed_id'] ? '#' . $job['processed_id'] : '—' ); ?></td>
-			<td><?php echo esc_html( ucfirst( $job['status'] ) . ( $job['error'] ? ' · ' . $job['error'] : '' ) ); ?></td>
+			<td><?php echo esc_html( Admin::plain_status( $job['status'] ) . ( $job['error'] ? ' · ' . $job['error'] : '' ) ); ?></td>
 			<td><?php echo esc_html( $job['attempts'] ); ?></td>
 			<td><?php echo esc_html( $job['duration_ms'] ? number_format_i18n( $job['duration_ms'] / 1000, 2 ) . ' s' : '—' ); ?></td>
 			<td><?php echo esc_html( $job['updated_at'] ); ?></td></tr>

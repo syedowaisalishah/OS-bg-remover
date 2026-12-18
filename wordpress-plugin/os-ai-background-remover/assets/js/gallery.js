@@ -20,12 +20,12 @@
 
         function update(data) {
             const counts = data.counts;
-            summary.textContent = data.status + ' · ' + counts.completed + ' completed · ' + counts.pending +
-                ' pending · ' + counts.processing + ' processing · ' + counts.failed + ' failed · ' + counts.conflict + ' conflicts';
+            const words = {pending:'Waiting', processing:'Working now', completed:'White background saved', failed:'Needs a look', conflict:'Needs a look', cancelled:'Stopped', skipped:'Left as it is', preview:'Waiting'};
+            summary.textContent = counts.completed + ' whitened · ' + counts.pending + ' waiting · ' + counts.processing + ' working now · ' + ((counts.failed || 0) + (counts.conflict || 0)) + ' need a look';
             panel.querySelectorAll('[data-gallery-image]').forEach((element) => {
                 const job = data.images[element.dataset.galleryImage];
-                if (job && element.textContent !== 'Protected image') {
-                    element.textContent = job.status + (job.error ? ' · ' + job.error : '');
+                if (job && element.textContent !== 'Stays as it is') {
+                    element.textContent = (words[job.status] || job.status) + (job.error ? ' · ' + job.error : '');
                 }
             });
             active = counts.pending + counts.processing;

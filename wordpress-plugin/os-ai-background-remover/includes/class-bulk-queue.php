@@ -167,16 +167,43 @@ final class Bulk_Queue {
 		}
 	}
 
-	public static function tick(): bool {
+	public static function work( int $id ): string {
+		if ( get_option( Reliability::PAUSE ) ) {
+			return 'Processing is paused. Open Queue and click Resume AI Processing.';
+		}
+		if ( get_option( Reliability::HALT ) ) {
+			$free = self::space();
+			return null === $free
+				? 'Processing is paused because disk space could not be checked.'
+				: 'Processing is paused because only ' . size_format( $free ) . ' is free. Free a little space, then reload this page.';
+		}
+		// An earlier timeout must not freeze a campaign the user is watching.
+		delete_transient( self::COOLDOWN );
+		$campaign = Campaigns::get( $id );
+		if ( $campaign && in_array( $campaign['status'], array( 'scanning', 'queued', 'processing' ), true ) && $campaign['next_run'] > Gallery_Jobs::now() ) {
+			Campaigns::update( $campaign, array( 'next_run' => Gallery_Jobs::now() ) );
+		}
+		self::tick( $id );
+		return '';
+	}
+
+	public static function tick( int $only = 0 ): bool {
 		global $wpdb;
 		Database::lock( 'bulk-lease-recovery', static function () {
 			self::recover();
 			return true;
 		} );
-		$campaign = $wpdb->get_row( $wpdb->prepare(
-			"SELECT * FROM %i WHERE (status IN ('scanning','restoring') OR (%d=0 AND status IN ('queued','processing'))) AND next_run<=%s ORDER BY next_run,id LIMIT 1",
-			Campaigns::table(), (int) ( (bool) get_transient( self::COOLDOWN ) || (bool) get_option( Reliability::PAUSE ) || (bool) get_option( Reliability::HALT ) ), Gallery_Jobs::now()
-		), ARRAY_A );
+		if ( $only ) {
+			$campaign = $wpdb->get_row( $wpdb->prepare(
+				"SELECT * FROM %i WHERE id=%d AND status IN ('scanning','queued','processing','restoring') LIMIT 1",
+				Campaigns::table(), $only
+			), ARRAY_A );
+		} else {
+			$campaign = $wpdb->get_row( $wpdb->prepare(
+				"SELECT * FROM %i WHERE (status IN ('scanning','restoring') OR (%d=0 AND status IN ('queued','processing'))) AND next_run<=%s ORDER BY next_run,id LIMIT 1",
+				Campaigns::table(), (int) ( (bool) get_transient( self::COOLDOWN ) || (bool) get_option( Reliability::PAUSE ) || (bool) get_option( Reliability::HALT ) ), Gallery_Jobs::now()
+			), ARRAY_A );
+		}
 		if ( ! $campaign ) {
 			return false;
 		}

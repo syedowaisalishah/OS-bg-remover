@@ -25,8 +25,16 @@ $product_counts = ! $campaign ? wp_count_posts( 'product' ) : null;
 <?php else : ?>
 	<section class="osbg-card">
 		<h2>Whiten every gallery</h2>
-		<p class="osbg-lead">Run a dry scan first. Product images and variation images are skipped. <?php echo esc_html( sprintf( '%s published, draft and private products are in the store.', number_format_i18n( (int) $product_counts->publish + (int) $product_counts->draft + (int) $product_counts->private ) ) ); ?></p>
-		<p>Scan first to review eligible gallery references, exclusions and estimated storage. Featured and variation images are protected.</p>
+		<ol class="osbg-steps">
+			<li>Finds every product in the store.</li>
+			<li>Leaves each front photo exactly as it is.</li>
+			<li>Gives every other gallery photo a white background.</li>
+		</ol>
+		<p><?php echo esc_html( sprintf( '%s products are in the store. Leave the next page open until it says finished.', number_format_i18n( (int) $product_counts->publish + (int) $product_counts->draft + (int) $product_counts->private ) ) ); ?></p>
+		<button type="button" class="button button-primary" data-whiten-store>Whiten every gallery photo</button>
+		<details>
+		<summary>Choose a few products instead</summary>
+		<p>Use this when you do not want the whole store. Front photos and variation photos still stay as they are.</p>
 		<p><?php echo esc_html( null === $space ? 'Available upload storage could not be verified.' : 'Available upload storage · ' . size_format( $space ) ); ?></p>
 		<form data-campaign-create>
 			<div class="osbg-fields">
@@ -50,7 +58,7 @@ $product_counts = ! $campaign ? wp_count_posts( 'product' ) : null;
 				<label>Product statuses<select name="statuses[]" multiple size="3"><option value="publish" selected>Published</option><option value="draft" selected>Draft</option><option value="private" selected>Private</option></select></label>
 				<label>Product types<select name="types[]" multiple size="4"><option selected value="simple">Simple</option><option selected value="variable">Variable</option><option selected value="grouped">Grouped</option><option selected value="external">External</option></select></label>
 				<label>Background<input type="color" name="background" value="#ffffff"></label>
-				<label>AI model<select name="model"><?php foreach ( Settings::models() as $model => $label ) : ?><option value="<?php echo esc_attr( $model ); ?>" <?php selected( $model, $settings['wc_model'] ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
+				<label>AI model<select name="model"><?php foreach ( Settings::models() as $model => $label ) : ?><option value="<?php echo esc_attr( $model ); ?>" <?php selected( $model, 'u2net-product' ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
 				<label>Output format<select name="format"><option>JPEG</option><option>PNG</option><option>WEBP</option></select></label>
 				<label>Quality<input type="number" name="quality" value="95" min="1" max="100" required></label>
 				<label>Width in pixels<input type="number" name="width" min="1" max="16383" placeholder="Original"></label>
@@ -66,14 +74,15 @@ $product_counts = ! $campaign ? wp_count_posts( 'product' ) : null;
 			<button type="submit" class="button button-primary" data-create-mode="create">Scan Entire Store</button>
 			<button type="submit" class="button" data-create-mode="draft">Save Draft</button>
 		</form>
+		</details>
 	</section>
 	<?php $page_number = max( 1, absint( Security::value( $_GET, 'campaign_page' ) ) ); $campaigns = Campaigns::listing( $page_number ); ?>
 	<section class="osbg-card osbg-campaign-card">
-		<h2>Campaign history</h2>
-		<?php if ( ! $campaigns ) : ?><p class="osbg-empty">No campaigns yet.</p><?php endif; ?>
+		<h2>Earlier runs</h2>
+		<?php if ( ! $campaigns ) : ?><p class="osbg-empty">No store runs yet.</p><?php endif; ?>
 		<ul>
 		<?php foreach ( array_slice( $campaigns, 0, 20 ) as $row ) : ?>
-			<li><a href="<?php echo esc_url( Admin::url( 'osbg-bulk', array( 'campaign' => $row['id'] ) ) ); ?>"><?php echo esc_html( $row['name'] ); ?></a> · <?php echo esc_html( ucfirst( str_replace( '_', ' ', $row['status'] ) ) . ' · ' . $row['created_at'] . ' UTC' ); ?></li>
+			<li><a href="<?php echo esc_url( Admin::url( 'osbg-bulk', array( 'campaign' => $row['id'] ) ) ); ?>"><?php echo esc_html( $row['name'] ); ?></a> · <?php echo esc_html( Admin::plain_status( $row['status'] ) ); ?></li>
 		<?php endforeach; ?>
 		</ul>
 		<?php if ( $page_number > 1 ) : ?><a class="button" href="<?php echo esc_url( Admin::url( 'osbg-bulk', array( 'campaign_page' => $page_number - 1 ) ) ); ?>">Previous</a><?php endif; ?>

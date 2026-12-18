@@ -2,7 +2,7 @@
 /**
  * Plugin Name: OS AI Background Remover
  * Description: Self-hosted AI background removal and automated WooCommerce product gallery processing.
- * Version: 1.5.1
+ * Version: 1.5.5
  * Author: OS
  * Requires at least: 6.5
  * Requires PHP: 8.0
@@ -14,7 +14,7 @@ namespace OSBG;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION = '1.5.1';
+const VERSION = '1.5.5';
 const FILE = __FILE__;
 const DIR = __DIR__;
 

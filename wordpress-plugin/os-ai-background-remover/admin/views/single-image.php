@@ -33,7 +33,7 @@ $is_media = 'osbg-media' === $page;
 			<label class="osbg-check osbg-full"><input type="checkbox" name="center_subject"> Center the visible subject</label>
 		</div>
 		<div class="osbg-actions osbg-submit">
-			<button class="button button-primary" type="submit" data-osbg-process disabled>Remove Background</button>
+			<button class="button button-primary" type="submit" data-osbg-process disabled>Remove the background</button>
 			<button class="button" type="reset">Reset</button>
 			<button class="button" type="button" data-osbg-stop hidden>Stop after this photo</button>
 			<span class="spinner" data-osbg-spinner></span>

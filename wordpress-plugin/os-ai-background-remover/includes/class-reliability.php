@@ -399,11 +399,22 @@ final class Reliability {
 			return $report;
 		}
 		$policy = self::policy();
-		if ( $report['used_percent'] >= (int) $policy['critical'] ) {
+		$free = (int) $report['free'];
+		if ( $mock_disk ) {
+			$halt = $report['used_percent'] >= (int) $policy['critical'];
+		} else {
+			// A shared disk can read as 90% full while this site still has many gigabytes free.
+			$halt = $free < 512 * MB_IN_BYTES || ( $report['used_percent'] >= (int) $policy['critical'] && $free < 5 * GB_IN_BYTES );
+		}
+		if ( $halt ) {
 			update_option( self::HALT, 1, false );
 			self::audit( 'storage_critical', 'critical', 'New image creation is paused because verified disk use reached the critical threshold.' );
 		} else {
 			delete_option( self::HALT );
+			$notice = get_option( 'osbg_reliability_notice' );
+			if ( is_array( $notice ) && str_contains( (string) ( $notice['message'] ?? '' ), 'disk use' ) ) {
+				delete_option( 'osbg_reliability_notice' );
+			}
 			if ( $report['used_percent'] >= (int) $policy['warn'] ) {
 				self::audit( 'storage_warning', 'warning', 'Verified disk use reached the warning threshold.' );
 			}

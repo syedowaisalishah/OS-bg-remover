@@ -6,12 +6,12 @@ defined( 'ABSPATH' ) || exit;
 final class Admin {
 	const ROOT = 'osbg';
 	const PAGES = array(
-		'osbg' => array( 'Dashboard', 'upload_files' ),
-		'osbg-single' => array( 'Remove backgrounds', 'upload_files' ),
-		'osbg-woocommerce' => array( 'Product galleries', 'manage_woocommerce' ),
-		'osbg-bulk' => array( 'Process the store', 'manage_options' ),
+		'osbg' => array( 'Home', 'upload_files' ),
+		'osbg-single' => array( 'One photo', 'upload_files' ),
+		'osbg-woocommerce' => array( 'One product', 'manage_woocommerce' ),
+		'osbg-bulk' => array( 'Whiten the store', 'manage_options' ),
 		'osbg-automation' => array( 'Automation', 'manage_options' ),
-		'osbg-queue' => array( 'Queue', 'manage_options' ),
+		'osbg-queue' => array( 'Photo queue', 'manage_options' ),
 		'osbg-history' => array( 'History', 'upload_files' ),
 		'osbg-media' => array( 'Media Library', 'upload_files' ),
 		'osbg-backups' => array( 'Backups', 'manage_options' ),
@@ -20,9 +20,8 @@ final class Admin {
 	);
 
 	const NAV = array(
-		'Do this' => array( 'osbg', 'osbg-single', 'osbg-woocommerce', 'osbg-bulk' ),
-		'Keep it running' => array( 'osbg-automation', 'osbg-queue', 'osbg-history', 'osbg-settings' ),
-		'If you need them' => array( 'osbg-media', 'osbg-backups', 'osbg-health' ),
+		'Start here' => array( 'osbg-bulk', 'osbg-woocommerce', 'osbg-single' ),
+		'More' => array( 'osbg', 'osbg-settings', 'osbg-queue', 'osbg-history', 'osbg-automation', 'osbg-media', 'osbg-backups', 'osbg-health' ),
 	);
 
 	private static array $hooks = array();
@@ -41,6 +40,24 @@ final class Admin {
 				self::$hooks[ $hook ] = $slug;
 			}
 		}
+	}
+
+	public static function plain_status( string $status ): string {
+		return match ( $status ) {
+			'preview', 'pending' => 'Waiting',
+			'processing', 'queued', 'scanning' => 'Working',
+			'ready' => 'Ready',
+			'completed' => 'White background saved',
+			'completed_errors' => 'Finished, a few need a look',
+			'failed', 'conflict', 'dead' => 'Needs a look',
+			'cancelled' => 'Stopped',
+			'skipped', 'excluded' => 'Left as it is',
+			'paused' => 'Paused',
+			'restored' => 'Original put back',
+			'restore_conflict' => 'Could not put the original back',
+			'draft' => 'Not started',
+			default => ucfirst( str_replace( '_', ' ', $status ) ),
+		};
 	}
 
 	public static function url( string $page, array $args = array() ): string {

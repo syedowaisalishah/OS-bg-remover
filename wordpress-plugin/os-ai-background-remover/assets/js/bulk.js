@@ -53,6 +53,35 @@
                 if (!results.length) holder.textContent = 'No editable products matched.';
             } catch (error) { message.textContent = error.message; }
         });
+        const whiten = panel.querySelector('[data-whiten-store]');
+        if (whiten) {
+            whiten.addEventListener('click', async () => {
+                if (busy) return;
+                busy = true;
+                message.textContent = 'Finding gallery photos. Front photos stay unchanged.';
+                try {
+                    const data = new FormData();
+                    data.set('name', 'Store gallery backgrounds');
+                    data.set('scope', 'store');
+                    data.set('mode', 'unprocessed');
+                    data.set('autostart', '1');
+                    data.set('model', 'u2net-product');
+                    data.set('background', '#FFFFFF');
+                    data.set('format', 'JPEG');
+                    data.set('quality', '95');
+                    data.set('batch', '50');
+                    data.set('retries', '3');
+                    data.set('retry_delay', '30');
+                    data.set('timeout', '180');
+                    data.set('reserve_mb', '256');
+                    ['publish', 'draft', 'private'].forEach((status) => data.append('statuses[]', status));
+                    ['simple', 'variable', 'grouped', 'external'].forEach((type) => data.append('types[]', type));
+                    const result = await request('create', data);
+                    window.location.assign(result.url);
+                } catch (error) { message.textContent = error.message; }
+                finally { busy = false; }
+            });
+        }
         form.addEventListener('submit', async event => {
             event.preventDefault();
             if (busy) return;
@@ -76,40 +105,46 @@
         retry:['completed_errors','completed','failed','paused'],
         restore:['completed','completed_errors','cancelled','restore_errors','failed'],
     };
+    const stories = {
+        scanning:'Finding gallery photos. Front photos are skipped.',
+        ready:'Found the gallery photos. Front photos are not in this list.',
+        queued:'Whitening gallery photos. Leave this page open.',
+        processing:'Whitening gallery photos. Leave this page open.',
+        completed:'Finished. Front photos were left as they were.',
+        completed_errors:'Finished. A few gallery photos need a look.',
+        paused:'Paused. Photos already whitened stay whitened.',
+        cancelled:'Stopped. Photos already whitened stay whitened.',
+        failed:'Stopped before it finished.',
+    };
+    function card(label, value) {
+        const node = document.createElement('div');
+        node.className = 'osbg-card';
+        const title = document.createElement('div');
+        title.className = 'osbg-label';
+        title.textContent = label;
+        const count = document.createElement('strong');
+        count.textContent = (value || 0).toLocaleString();
+        node.append(title, count);
+        return node;
+    }
     function render(report) {
         const counts = report.counts;
         const stats = report.scan;
-        const status = report.status.replaceAll('_', ' ');
-        panel.querySelector('[data-campaign-status]').textContent = status.charAt(0).toUpperCase() + status.slice(1);
+        const waiting = (counts.pending || 0) + (counts.preview || 0);
+        const trouble = (counts.failed || 0) + (counts.conflict || 0);
+        const done = counts.completed || 0;
+        panel.querySelector('[data-campaign-status]').textContent = stories[report.status] || report.status;
         panel.querySelector('[data-campaign-progress]').value = report.percent;
-        panel.querySelector('[data-campaign-metrics]').replaceChildren(...Object.entries({
-            'Products scanned':stats.products, 'Products with galleries':stats.products_with_galleries,
-            'Products with eligible images':stats.eligible_products, 'Gallery references':stats.references,
-            'Featured images protected':stats.featured, 'Previously processed':stats.previously_processed,
-            'Unique eligible attachments':stats.unique_sources, 'Eligible jobs':report.eligible,
-            'Pending':(counts.pending || 0) + (counts.preview || 0), 'Active':counts.processing,
-            'Completed':counts.completed, 'Reused':report.reused, 'Failed':(counts.failed || 0) + (counts.conflict || 0),
-            'Cancelled':counts.cancelled, 'Excluded or skipped':(counts.excluded || 0) + (counts.skipped || 0),
-            'Unsupported':stats.unsupported, 'Missing':stats.missing, 'Oversized':stats.oversized,
-            'Restored':counts.restored, 'Restore conflicts':counts.restore_conflict,
-        }).map(([label,value]) => {
-            const card = document.createElement('div');
-            card.className = 'osbg-card';
-            const title = document.createElement('div');
-            title.className = 'osbg-label';
-            title.textContent = label;
-            const count = document.createElement('strong');
-            count.textContent = (value || 0).toLocaleString();
-            card.append(title,count);
-            return card;
-        }));
-        const storage = (2 * (stats.input_bytes || 0) / 1048576).toFixed(1);
-        panel.querySelector('[data-campaign-estimates]').textContent =
-            (report.status === 'ready' && !report.eligible ? 'No eligible references found. ' : '') + report.percent + '% of eligible jobs terminal · ' + report.elapsed_seconds + ' s elapsed · ' +
-            (report.average_ms / 1000).toFixed(1) + ' s average per successful job · ' +
-            (report.eta_seconds === null ? 'ETA unavailable' : Math.ceil(report.eta_seconds / 60) + ' min estimated remaining') +
-            ' · ' + storage + ' MiB estimated before reuse · ' + (report.storage_bytes / 1048576).toFixed(1) + ' MiB recorded for new files and measured thumbnails' +
-            (report.recent_products.length ? ' · Recent product IDs: ' + report.recent_products.join(', ') : '');
+        panel.querySelector('[data-campaign-metrics]').replaceChildren(
+            card('Front photos kept', stats.featured),
+            card('Gallery photos done', done),
+            card('Still waiting', waiting),
+            card('Needs a look', trouble)
+        );
+        const left = report.eta_seconds === null ? '' : ' About ' + Math.ceil(report.eta_seconds / 60) + ' minutes left.';
+        panel.querySelector('[data-campaign-estimates]').textContent = report.status === 'ready' && !report.eligible
+            ? 'No gallery photos need a white background.'
+            : done.toLocaleString() + ' of ' + (report.eligible || 0).toLocaleString() + ' gallery photos have a white background.' + left;
         panel.querySelectorAll('[data-campaign-operation]').forEach(button => {
             const operation = button.dataset.campaignOperation;
             button.hidden = !states[operation].includes(report.status) ||
@@ -124,9 +159,9 @@
         if (!button || busy) return;
         const op = button.dataset.campaignOperation;
         const prompts = {
-            start:'Start processing the eligible references found by this scan?',
-            cancel:'Cancel pending work and keep results already applied?',
-            restore:'Restore the original references changed by this campaign?',
+            start:'Whiten these gallery photos now? Front photos stay as they are.',
+            cancel:'Stop the photos still waiting? Photos already whitened stay whitened.',
+            restore:'Put the original gallery photos back?',
         };
         if (prompts[op] && !window.confirm(prompts[op])) return;
         busy = true;
@@ -135,17 +170,43 @@
             const data = new FormData();
             if (button.dataset.job) data.set('job', button.dataset.job);
             render(await request(op, data));
-            message.textContent = 'Campaign updated.';
+            message.textContent = 'Updated.';
         } catch (error) { message.textContent = error.message; }
         finally { busy = false; button.disabled = false; }
     });
 
+    let started = false;
     async function poll() {
         if (!busy && !document.hidden) {
-            try { render(await request('status')); }
-            catch (error) { message.textContent = error.message; }
+            try {
+                let report = await request('status');
+                if (report.autostart && report.status === 'ready' && report.eligible && !started) {
+                    started = true;
+                    busy = true;
+                    message.textContent = 'Front photos stay. Starting the gallery photos.';
+                    report = await request('start');
+                    busy = false;
+                }
+                if (['scanning', 'queued', 'processing'].includes(report.status)) {
+                    busy = true;
+                    message.textContent = report.status === 'scanning' ? 'Finding gallery photos.' : 'Whitening one photo. Leave this page open.';
+                    report = await request('work');
+                    busy = false;
+                }
+                render(report);
+                if (report.note) {
+                    message.textContent = report.note;
+                } else if (report.status === 'processing' || report.status === 'queued') {
+                    message.textContent = 'One gallery photo at a time. Leave this page open.';
+                } else if (report.status === 'completed' || report.status === 'completed_errors') {
+                    message.textContent = 'Finished. Front photos were left as they were.';
+                }
+            } catch (error) {
+                message.textContent = error.message;
+                busy = false;
+            }
         }
-        setTimeout(poll, 8000);
+        setTimeout(poll, 2000);
     }
     poll();
 })();

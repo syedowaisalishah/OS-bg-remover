@@ -15,14 +15,23 @@ final class Reliability_Admin {
 	}
 
 	public static function notice(): void {
-		$schedule = Reliability::scheduler_report();
-		if ( self::allowed() && in_array( $schedule['status'], array( 'missing', 'warning', 'critical' ), true ) ) {
-			printf( '<div class="notice %s"><p>%s</p></div>', 'critical' === $schedule['status'] || 'missing' === $schedule['status'] ? 'notice-error' : 'notice-warning', esc_html( 'OS Background Remover · Action Scheduler is ' . $schedule['status'] . '. Queue health is not treated as healthy until a heartbeat arrives inside the configured window.' ) );
+		if ( ! self::allowed() ) {
+			return;
 		}
 		$notice = get_option( 'osbg_reliability_notice' );
-		if ( self::allowed() && is_array( $notice ) ) {
-			printf( '<div class="notice %s"><p>%s</p></div>', 'critical' === $notice['severity'] || 'error' === $notice['severity'] ? 'notice-error' : 'notice-warning', esc_html( 'OS Background Remover · ' . $notice['message'] ) );
+		$disk = is_array( $notice ) && str_contains( (string) ( $notice['message'] ?? '' ), 'disk use' );
+		if ( $disk || get_option( Reliability::HALT ) ) {
+			Reliability::storage_check();
+			$notice = get_option( 'osbg_reliability_notice' );
 		}
+		if ( ! is_array( $notice ) ) {
+			return;
+		}
+		if ( str_contains( (string) ( $notice['message'] ?? '' ), 'disk use' ) && ! get_option( Reliability::HALT ) ) {
+			delete_option( 'osbg_reliability_notice' );
+			return;
+		}
+		printf( '<div class="notice %s"><p>%s</p></div>', 'critical' === $notice['severity'] || 'error' === $notice['severity'] ? 'notice-error' : 'notice-warning', esc_html( 'OS Background Remover · ' . $notice['message'] ) );
 	}
 
 	public static function handle(): void {
