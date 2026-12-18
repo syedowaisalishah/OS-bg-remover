@@ -1,5 +1,7 @@
 # Deploy the AI backend on Contabo
 
+New to Contabo? Follow the [first deployment walkthrough](FIRST-DEPLOY.md).
+
 This setup runs the rembg API and a Caddy HTTPS proxy on an Ubuntu VPS. Install the WordPress plugin on your existing WordPress site. Only Caddy publishes a port. Keep the WordPress hostname and the API hostname separate, for example `shop.example.com` and `images.example.com`.
 
 ## Prepare the VPS

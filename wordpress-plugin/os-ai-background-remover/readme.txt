@@ -3,7 +3,7 @@ Contributors: os
 Tags: background removal, media library, woocommerce, image editing
 Requires at least: 6.5
 Requires PHP: 8.0
-Stable tag: 1.5.0
+Stable tag: 1.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,6 +36,9 @@ On your separately hosted Python backend. The WordPress PHP process sends images
 It points to the WordPress host itself. For remote WordPress installations, configure an HTTPS endpoint reachable by that host.
 
 == Changelog ==
+
+= 1.5.1 =
+* Added Fast + Clean — Product Photos, a full U²-Net preset that reduces faint background spill around opaque products.
 
 = 1.0.0 =
 * First packaged release. Includes gallery processing, automation, backups, restoration, queue recovery, and system health.
