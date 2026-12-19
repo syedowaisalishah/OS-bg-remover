@@ -1,43 +1,74 @@
-# OS Background Remover
+<h1 align="center">OS AI Background Remover</h1>
 
-A WordPress plugin for removing photo backgrounds with a self-hosted rembg API. Process one photo or a batch of up to 20, or run background jobs for WooCommerce product galleries.
+<p align="center">
+  <strong>Self-hosted background removal for WordPress and WooCommerce</strong>
+</p>
 
-## Local WordPress setup
+<p align="center">
+  <a href="#install-on-wordpress">Install</a> &middot;
+  <a href="docs/LOCAL_DEVELOPMENT.md">Run locally</a> &middot;
+  <a href="docs/API_DOCUMENTATION.md">API</a> &middot;
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
-Run these commands from the repository root with Docker Compose v2 and OpenSSL. Generate the credentials once, before starting the stack for the first time.
+| Original photo | White background |
+| :---: | :---: |
+| ![Orange hiking shoe photographed against a teal backdrop](docs/media/background-removal-before.webp) | ![The same orange hiking shoe isolated on a white background](docs/media/background-removal-after.webp) |
 
-```bash
-(
-  set -e
-  umask 077
-  set -o noclobber
-  mkdir -p .staging
-  printf 'OSBG_LOCAL_API_KEY=%s\nOSBG_LOCAL_DB_PASSWORD=%s\n' \
-    "$(openssl rand -hex 32)" "$(openssl rand -hex 24)" > .env
-  openssl rand -hex 20 > .staging/wp-admin-password
-)
+*The project’s CPU backend processed the sample with U²-Net Lite. [About the demo image](docs/media/README.md).*
 
-docker compose up -d --build --wait
-docker compose run --rm -T cli core install \
-  --url=http://127.0.0.1:8080 --title="OS Background Remover Local" \
-  --admin_user=osbg-admin --admin_email=osbg-admin@example.test \
-  --skip-email --quiet
-docker compose run --rm -T cli eval \
-  'wp_set_password(trim(stream_get_contents(STDIN)), get_user_by("login", "osbg-admin")->ID);' \
-  < .staging/wp-admin-password
-docker compose run --rm -T cli plugin activate os-ai-background-remover
+Use the WordPress Media Library to remove the background from one photo or a batch of up to 20. For WooCommerce, run a product gallery campaign in the background, review its progress, and restore the original gallery if needed.
+
+## What you can do
+
+| Workflow | Features |
+| --- | --- |
+| **Photo editing** | Upload photos or choose existing Media Library items. Pick a white, transparent, or custom-colored background. Download the results or save them as new attachments. |
+| **Store campaigns** | Dry-scan eligible galleries, process selected products or categories, and pause or retry the jobs. Featured images and variation images are protected. |
+| **Gallery automation** | Opt in to background processing for eligible product saves, imports, and REST updates. Set category and product exclusions and restore earlier gallery versions. |
+
+## Install on WordPress
+
+1. **Start your AI backend.** Follow the [Docker and HTTPS guide](deployment/contabo/README.md) for a Linux VPS or the [backend deployment guide](ai-backend/DEPLOYMENT.md) for other setups.
+2. **Install the plugin.** [Download the WordPress plugin ZIP (v1.5.5)](new-plugin/os-ai-background-remover-v1.5.5.zip?raw=true). In WordPress, go to **Plugins → Add New → Upload Plugin**, upload the ZIP, and activate it.
+3. **Connect the two.** In **OS Background Remover → Settings**, save your backend HTTPS URL and its API key. Click **Test Connection**.
+4. **Process a sample.** Open **OS Background Remover → One photo** and try an image. For store campaigns and automation, follow the [WordPress cron setup](deployment/contabo/README.md#connect-wordpress).
+
+The plugin declares WordPress 6.5+ and PHP 8.0+ as minimums. Store workflows require WooCommerce and its Action Scheduler runner. The included local stack uses WordPress 6.9, PHP 8.3, and a Python 3.11 backend. See the [compatibility notes](docs/COMPATIBILITY_MATRIX.md) for the versions exercised in testing.
+
+## Run it locally
+
+The [local setup guide](docs/LOCAL_DEVELOPMENT.md) starts WordPress, MariaDB, the AI backend, and a cron runner with Docker Compose. It walks through creating a local admin and trying the plugin. The first start downloads the model and container images.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["WordPress admin"] --> B["WordPress plugin"]
+    C["WooCommerce / Action Scheduler"] --> B
+    B -->|"Image + API key over HTTPS"| D["Flask AI backend"]
+    D --> E["rembg + ONNX Runtime on CPU"]
+    E -->|"Foreground mask"| D
+    D -->|"Processed image"| B
+    B --> F["Media Library or download"]
 ```
 
-Sign in at [WordPress Admin](http://127.0.0.1:8080/wp-admin/) as `osbg-admin` with the password in `.staging/wp-admin-password`. Open **OS Background Remover → Remove backgrounds** and choose one or more photos. Select **Transparent** for a PNG or WebP cutout. Keep the tab open for a photo batch, then download each result or use **Save All to Media Library**.
+The plugin manages attachments, gallery changes, history, and queues in WordPress. WordPress sends image bytes to the backend you configure. The backend generates a mask, renders the requested output, and returns the image. U²-Net Lite is the backend default. **Fast + Clean — Product Photos** uses full U²-Net with tighter edge cleanup for opaque subjects.
 
-Compose supplies the local API key to WordPress and the backend and warms rembg U²-Net Lite at startup. On an existing site, choose **Fastest — U²-Net Lite** in Settings to switch from a saved model selection. For opaque product photos, choose **Fast + Clean — Product Photos** to use full U²-Net with a tighter mask that reduces faint background spill. It can trim fine or translucent details. Set OSBG_LOCAL_MODEL=u2net-product in the root local environment file and recreate the backend to warm this preset at startup. WooCommerce gallery campaigns can use a different model.
+## Documentation
 
-For product galleries, install a WooCommerce release that supports the local WordPress version. With the included WordPress 6.9 image, the tested WooCommerce version is 10.8.1. The local cron service runs queued campaigns even when the browser tab closes.
+| I want to… | Start here |
+| --- | --- |
+| Set up a store and train staff | [User guide](docs/USER_GUIDE.md) · [Connect WordPress](docs/WORDPRESS_CONNECTION_GUIDE.md) |
+| Deploy or maintain the backend | [Deployment options](deployment/README.md) · [Contabo first deployment](deployment/contabo/FIRST-DEPLOY.md) |
+| Call the backend directly | [API reference](docs/API_DOCUMENTATION.md) · [Backend configuration](ai-backend/README.md) |
+| Configure automation or recover work | [Automation](docs/AUTOMATION_GUIDE.md) · [Queue recovery](docs/QUEUE_RECOVERY.md) · [Backups and restoration](docs/BACKUP_AND_RESTORE.md) |
+| Develop, test, or report an issue | [Contributing](CONTRIBUTING.md) · [Testing](docs/TESTING_GUIDE.md) · [GitHub issues](https://github.com/syedowaisalishah/OS-bg-remover/issues) |
 
-```bash
-docker compose run --rm -T cli plugin install woocommerce --version=10.8.1 --activate
-```
+See the [changelog](CHANGELOG.md) for release details and the [security policy](SECURITY.md) for private vulnerability reporting.
 
-The plugin source is mounted directly from the checkout. PHP and JavaScript edits are available on refresh. Run `docker compose restart backend` after editing files in `ai-backend/app`. Rebuild with `docker compose up -d --build --wait` after changing Python dependencies. Use `docker compose down` to stop the stack. The database, uploads, and downloaded models persist in Docker volumes.
+## License and credits
 
-Build the installable WordPress ZIP with `bash scripts/package-plugin.sh`. See the [Contabo deployment guide](deployment/contabo/README.md) for the HTTPS backend and WooCommerce cron setup, or the [backend README](ai-backend/README.md) for API details.
+The [WordPress plugin](wordpress-plugin/os-ai-background-remover/LICENSE) is licensed under GPL-2.0-or-later. The original Python backend code has no declared license yet. See [license scope](LICENSE.md) and the [third-party notices](ai-backend/THIRD_PARTY_NOTICES.md).
+
+The backend builds on [rembg](https://github.com/danielgatis/rembg), Flask, Pillow, and ONNX Runtime.
