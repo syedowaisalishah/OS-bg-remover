@@ -1,9 +1,13 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Run the checks that are safe on this machine.
 # Destructive WooCommerce tests run only when OSBG_DISPOSABLE=1 and OSBG_WP_PATH contains "staging" or "disposable".
-set -eu
+set -euo pipefail
 root="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 php_bin="${OSBG_PHP:-php}"
+python_bin="$root/ai-backend/.venv/bin/python"
+if [ ! -x "$python_bin" ]; then
+	python_bin="$root/ai-backend/venv/bin/python"
+fi
 fail=0
 
 if command -v "$php_bin" >/dev/null 2>&1 || [ -x "$php_bin" ]; then
@@ -21,13 +25,14 @@ else
 fi
 
 if command -v node >/dev/null 2>&1; then
-	node --check "$root/wordpress-plugin/os-ai-background-remover/assets/js/queue.js"
-	node --check "$root/wordpress-plugin/os-ai-background-remover/assets/js/admin.js"
+	find "$root/wordpress-plugin/os-ai-background-remover/assets/js" -name '*.js' -print0 | while IFS= read -r -d '' file; do
+		node --check "$file"
+	done
 	printf 'javascript syntax: checked\n'
 fi
 
-if [ -x "$root/ai-backend/venv/bin/python" ]; then
-	( cd "$root/ai-backend" && NUMBA_CACHE_DIR="${NUMBA_CACHE_DIR:-/tmp/osbg-numba}" ./venv/bin/python -m pytest -q --ignore=tests/test_real_model.py )
+if [ -x "$python_bin" ]; then
+	( cd "$root/ai-backend" && NUMBA_CACHE_DIR="${NUMBA_CACHE_DIR:-/tmp/osbg-numba}" "$python_bin" -m pytest -q -m 'not integration' )
 	printf 'python backend tests: completed\n'
 else
 	printf 'python backend tests: skipped, virtualenv was not found\n'
@@ -42,7 +47,9 @@ if key_file.is_file():
     value = key_file.read_text().strip()
     if len(value) >= 8:
         needles.append(value)
-scanned = []
+if not needles:
+    print("secret scan: skipped, no legacy api_key.txt value to check")
+    sys.exit(0)
 for path in (root / "wordpress-plugin/os-ai-background-remover").rglob("*"):
     if path.suffix.lower() not in {".php", ".js", ".css", ".md", ".txt"} or not path.is_file():
         continue

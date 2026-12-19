@@ -2,29 +2,28 @@
 
 Destructive WooCommerce tests run only with `OSBG_DISPOSABLE=1` and a WordPress path that contains `staging` or `disposable`. The blog title must be `OSBG Disposable Test`, and `wp-config.php` must define `OSBG_DISPOSABLE_SITE`.
 
-## Runner
+## Local checks
+
+Install the [backend development dependencies](../CONTRIBUTING.md#get-oriented) and make PHP and Node.js available on your path. From the repository root:
 
 ```bash
-export OSBG_PHP=/usr/bin/php
-export OSBG_WP_PATH=/absolute/path/to/staging/wordpress
-export OSBG_WP_CLI=/usr/local/bin/wp
-export OSBG_DISPOSABLE=1
-export OSBG_MYSQL_BIN=/usr/bin/mariadb
-export OSBG_MYSQL_SOCKET=/path/to/mysql.sock
 ./scripts/run-reliability-tests.sh
 ```
 
-Without `OSBG_DISPOSABLE=1` the runner lints PHP, checks JavaScript, runs the Python backend tests except the real-model file, and scans the plugin tree for the local API key file. It does not create products.
+The runner checks PHP and JavaScript syntax and runs the fast Python tests. It looks for the backend environment in `ai-backend/.venv` and then `ai-backend/venv`. Set `OSBG_PHP` if your PHP executable is outside your path. The runner scans for a legacy local API key only when an `api_key.txt` value is available.
 
-The disposable suite is:
+## Disposable WooCommerce suite
 
 ```bash
-wp --path="$OSBG_WP_PATH" eval-file wordpress-plugin/os-ai-background-remover/tests/reliability-integration.php
+OSBG_DISPOSABLE=1 \
+OSBG_WP_PATH=/absolute/path/to/staging/wordpress \
+OSBG_WP_CLI=/usr/local/bin/wp \
+./scripts/run-reliability-tests.sh
 ```
 
-It creates products, changes galleries, restores them, and deletes one unreferenced derivative attachment. Do not point it at a store that has real orders or customer images.
+The suite creates products, changes galleries, restores them, and deletes one unreferenced derivative attachment. Run it on a disposable site with synthetic products and images.
 
-## What this machine ran
+## Historical release validation
 
 | Check | Result |
 |---|---|
