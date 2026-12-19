@@ -1,16 +1,8 @@
 # Installation
 
-## WordPress
+1. Deploy the AI backend on a Linux host using the [Docker and HTTPS guide](../deployment/contabo/README.md) or the [standalone Python guide](../ai-backend/DEPLOYMENT.md). For a disposable WordPress site and backend in one Compose project, follow [local development](LOCAL_DEVELOPMENT.md).
+2. [Download plugin v1.5.5](../new-plugin/os-ai-background-remover-v1.5.5.zip?raw=true) or build a ZIP from the checkout with `bash scripts/package-plugin.sh`.
+3. In WordPress, upload the ZIP from **Plugins → Add New → Upload Plugin**, then activate it.
+4. [Connect WordPress to your backend](WORDPRESS_CONNECTION_GUIDE.md) and try one image from **OS Background Remover → One photo**.
 
-1. Build the current ZIP with `bash scripts/package-plugin.sh`. Upload it from Plugins → Add New → Upload Plugin and activate it.
-2. Open OS Background Remover → System Health and confirm WooCommerce and Action Scheduler are present.
-3. Open Settings. Enter the backend origin (`https://your-api-host` with no path) and the API key, or define `OSBG_API_KEY` in `wp-config.php`.
-4. For a backend on the same machine during development, the origin must be exactly `http://127.0.0.1:5000` and `wp-config.php` must contain `define( 'OSBG_ALLOW_LOCAL_HTTP', true );`.
-5. Use Test Connection. Then process one image from Remove Background.
-6. Leave automation disabled until that sample looks right. A dry scan under Bulk Processing does not change galleries.
-
-The plugin does not include the Python service or model weights. Deactivating the plugin leaves images and history in place.
-
-## Backend
-
-For Docker with automatic HTTPS, see the [Contabo guide](../deployment/contabo/README.md). For a manual install, see `ai-backend/DEPLOYMENT.md`. Install the requirements, download the model with `python -m app.models_cli`, and start Gunicorn with one worker and a private `BG_API_KEY`.
+For WooCommerce galleries, confirm the worker heartbeat under **System health** before starting campaigns. See [WordPress cron setup](../deployment/contabo/README.md#connect-wordpress) and the [user guide](USER_GUIDE.md).

@@ -1,6 +1,15 @@
 # Compatibility matrix
 
-Only the rows below were executed. Other versions are unsupported until they are tested.
+The plugin declares WordPress 6.5 and PHP 8.0 as minimums. The checks below record the configurations exercised in testing.
+
+## Local Compose and backend checks
+
+| Configuration | Verified behavior |
+| --- | --- |
+| WordPress 6.9 and PHP 8.3 with MariaDB 11.4 | Fresh installation, plugin activation, and successful backend readiness and API key checks |
+| Python 3.11 on Linux | Backend tests and real CPU inference with U²-Net Lite and BiRefNet General Lite |
+
+## Historical reliability checks
 
 | Component | Version exercised | Result |
 |---|---|---|

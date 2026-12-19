@@ -1,17 +1,25 @@
 # User guide
 
-Open **OS Background Remover** in wp-admin.
+Open **OS Background Remover** in WordPress admin after you [connect the backend](WORDPRESS_CONNECTION_GUIDE.md).
 
-- **Dashboard** shows connection and queue status.
-- **Remove Background** sends one JPEG, PNG, or WebP image to the backend and saves a new Media Library attachment.
-- **Media Library** lists attachments you can process. The source file stays in place.
-- **WooCommerce** shows one product’s gallery. Featured and variation images are marked and are not replaced.
-- **Bulk Processing** scans products you select, then queues gallery images after you confirm. Pause, resume, and cancel apply to that campaign.
-- **Automation** stays off on a new install. Enable it only when new or edited gallery images should be queued. Public product pages do not call the backend.
-- **Backups** previews restoration. Store-wide restoration requires the confirmation phrase `RESTORE STORE`. Physical file copies are off until you set a directory outside the web root.
-- **Queue** shows pending, processing, failed, and exhausted jobs. Retrying an exhausted job is a separate action.
-- **System Health** reports the scheduler heartbeat, circuit breaker, and disk warning. Disk space is not known until the maintenance action runs.
-- **Processing History** lists completed work.
-- **Settings** stores the backend origin, model, background, format, and quality. The default background is `#FFFFFF`.
+## Edit photos
 
-Processed gallery images are new attachments. Restoring a product puts the recorded original attachment back when that file still matches the checksum taken at processing time. A file that changed is left alone unless you explicitly allow modified originals.
+1. Open **One photo** or **Media Library** and select up to 20 JPEG, PNG, or WebP images.
+2. Choose a white, transparent, or custom background. For transparency, choose PNG or WebP.
+3. Click **Remove the background** and keep the tab open until the batch finishes.
+4. Compare the results and download them or save them as new Media Library attachments.
+
+## Process product galleries
+
+- **One product** shows an individual gallery and lets you process eligible images. The plugin protects featured and variation images.
+- **Whiten the store** scans selected products or categories and shows a preview or runs a campaign, depending on the action you choose. Use the campaign page to review progress, pause, resume, or retry.
+- **Automation** is off initially. Enable it when you want to queue eligible galleries after a product save, import, or REST update. See the [automation guide](AUTOMATION_GUIDE.md) for policy settings and exclusions.
+
+Use a [WordPress cron runner](../deployment/contabo/README.md#connect-wordpress) to keep queued work moving after the tab is closed.
+
+## Review and restore
+
+- **Photo queue** shows waiting, running, and failed work. **System health** reports the worker heartbeat, backend connection, and disk status.
+- **History** lists completed processing. **Backups** previews restoration before it changes galleries. Store-wide restoration requires the confirmation phrase `RESTORE STORE`.
+
+Processed gallery images are new attachments. Restoration uses the recorded original attachment and checks its file against the original checksum. Physical backup copies are optional and need a directory outside the WordPress web root. See [backups and restoration](BACKUP_AND_RESTORE.md).
