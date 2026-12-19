@@ -1,6 +1,6 @@
-# OS Background Remover
+# OS AI Background Remover API
 
-A self-hosted Flask WSGI API for removing image backgrounds on a Linux CPU. Rembg 2.0.65 runs BiRefNet General Lite through ONNX Runtime, and Pillow validates and renders the images. There are no per-image third-party API fees. Hosting and compute costs still apply.
+A self-hosted Flask API for removing image backgrounds on a Linux CPU. Rembg runs U²-Net and BiRefNet models through ONNX Runtime. Pillow validates the input and renders the result. See the [project README](../README.md) for the WordPress plugin and [license scope](../LICENSE.md) for licensing details.
 
 ## Local setup
 
@@ -8,8 +8,8 @@ From the project root:
 
 ```bash
 cd ai-backend
-python3.10 -m venv venv   # first install only
-source venv/bin/activate
+python3.11 -m venv .venv   # first install only
+source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 ```
 
@@ -62,6 +62,7 @@ ONNX Runtime runs on CPU. U²-Net Lite reuses inference buffers, while larger mo
 | Model | Profile |
 |---|---|
 | `u2netp` | Fastest on CPU, default |
+| `u2net-product` | Full U²-Net with tighter masks for opaque products |
 | `u2net` | Full U²-Net |
 | `birefnet-general-lite` | Higher-detail BiRefNet model |
 | `birefnet-general` | High quality, higher resource use |
@@ -122,15 +123,18 @@ Errors use `{"success":false,"error":{"code":"…","message":"…"}}`. Common re
 ## Tests
 
 ```bash
-mkdir -p uploads outputs
-# Supply your own image at uploads/input.jpg, or copy the upstream example.
-cp -n ../rembg/examples/car-1.jpg uploads/input.jpg
-python test.py
 python -m pytest -q -m 'not integration'
+```
+
+The fast suite substitutes model inference and tests decoding, compositing, and API behavior. The real-model tests use the upstream Rembg sample images and cached U²-Net Lite and BiRefNet General Lite weights. From `ai-backend/`, clone the sibling checkout once and prefetch the models.
+
+```bash
+git clone --depth 1 https://github.com/danielgatis/rembg.git ../rembg
+python -m app.models_cli u2netp birefnet-general-lite
 RUN_REAL_MODEL_TESTS=1 python -m pytest -q -m integration
 ```
 
-The fast suite substitutes model inference and tests decoding, compositing and API behavior. The real-model test requires the cached Lite weights and the sibling Rembg checkout. The CLI prints duration, dimensions and output file size, and saves `outputs/result.jpg`.
+For a standalone smoke test, put a sample photo at `uploads/input.jpg` and run `python test.py`. It prints the duration, dimensions, and output file size and saves `outputs/result.jpg`.
 
 ## Deployment
 

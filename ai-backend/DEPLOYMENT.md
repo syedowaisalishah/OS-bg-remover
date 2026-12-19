@@ -1,18 +1,20 @@
 # Backend deployment
 
-Do not use `flask run` or `python run.py` as the public server. They are development entry points.
+Use Gunicorn behind HTTPS for a standalone deployment. For a Docker-based deployment with an HTTPS proxy, see the [Contabo guide](../deployment/contabo/README.md).
 
 ```bash
-python3.10 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+cd ai-backend
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-Copy `.env.example` to a file that is not committed. Set `APP_ENV=production`, `APP_HOST=127.0.0.1`, and a long random `BG_API_KEY`. The process exits if production starts with an empty or placeholder key.
+Configure the process environment or create a private `.env` from `.env.example` in `ai-backend/`. Set `APP_ENV=production`, `APP_HOST=127.0.0.1`, and a long random `BG_API_KEY`. Production startup requires a real key or a configured website key store.
 
-Download BiRefNet General Lite with the rembg model setup you already use, into the cache directory named by `U2NET_HOME` or the default user cache. Confirm the file is `birefnet-general-lite.onnx`. This package does not contain the weight.
+Prefetch the configured default model into `U2NET_HOME` or the default user cache. The service uses U²-Net Lite (`u2netp`) by default.
 
 ```bash
+python -m app.models_cli
 gunicorn -c gunicorn.conf.py wsgi:application
 ```
 

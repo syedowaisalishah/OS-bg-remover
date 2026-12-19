@@ -4,9 +4,7 @@ This deploys the AI backend to Contabo and connects an existing WordPress instal
 
 ## 1. Choose the VPS
 
-Open the Contabo VPS page and look at **Cloud VPS 4**, listed with **4 vCPUs and 8 GB RAM**. This is a reasonable starting point for the CPU backend serving one inference at a time. Choose **Ubuntu 24.04 LTS**, an IPv4 address, and a location near your WordPress host if available. An Ubuntu image is sufficient for these commands. A cPanel license is unnecessary for this backend deployment. [Contabo VPS plans](https://contabo.com/en-us/vps/)
-
-Compare the total at checkout, contract length, taxes, location charges, and renewal price before buying. Contabo lists Cloud VPS 4 at **US$7.70/month on a monthly term** or **US$6.93/month on a 24-month term**, before tax. An offer near US$6 may depend on currency or term. A monthly term is easier to evaluate before committing to a longer term. [Contabo pricing and contract terms](https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview)
+Start with an **Ubuntu 24.04 LTS** VPS with an IPv4 address. A configuration around 4 vCPUs and 8 GB RAM is a starting point for CPU inference with one processing slot. The model, image size, and other services affect memory needs. Review the current plan specifications and prices at checkout. [Contabo VPS plans](https://contabo.com/en-us/vps/)
 
 Have a domain you can edit in your DNS provider. Use a dedicated hostname such as api.yourdomain.com. In all commands below, replace api.yourdomain.com and YOUR_SERVER_IP with your own values.
 
@@ -86,9 +84,17 @@ The health check should report healthy and u2net-product. HTTPS depends on the h
 
 ## 6. Install or upgrade the WordPress plugin
 
-On the WordPress host, use **Plugins → Add New → Upload Plugin** and select os-ai-background-remover-v1.5.1.zip from the new-plugin folder on your computer. If WordPress asks whether to replace the old plugin, back up your site and use the replace option. Start the new backend before upgrading the plugin.
+On the WordPress host, use **Plugins → Add New → Upload Plugin** and upload [plugin v1.5.5](../../new-plugin/os-ai-background-remover-v1.5.5.zip?raw=true). If WordPress asks whether to replace the old plugin, back up your site and use the replace option. Start the new backend before upgrading the plugin.
 
-Open **OS Background Remover → Settings**. Use https://api.yourdomain.com as the backend origin. Open the VPS configuration file in your private SSH session and copy the OSBG_API_KEY value into the plugin settings or your site's configured secret. Save, then click **Test Connection**. Select **Fast + Clean — Product Photos** as the manual and WooCommerce gallery defaults if desired. Test one image before running a campaign. Use the real WordPress site's cron for WooCommerce galleries. See the [runner setup](README.md#connect-wordpress).
+Open **OS Background Remover → Settings** and use `https://api.yourdomain.com` as the **Backend URL**. In your private VPS SSH session, display the key from the running backend.
+
+```bash
+cd /opt/osbg
+docker compose --env-file deployment/contabo/.env \
+  -f deployment/contabo/compose.yaml exec -T backend printenv BG_API_KEY
+```
+
+Copy the value into **API key** or your site's configured secret. Save, then click **Test Connection**. Select **Fast + Clean — Product Photos** if you want to use that preset for manual and WooCommerce gallery processing. Try one image before running a campaign. See the [cron runner setup](README.md#connect-wordpress) for gallery jobs.
 
 ## 7. Update from GitHub later
 

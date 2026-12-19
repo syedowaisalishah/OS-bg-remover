@@ -1,30 +1,31 @@
 # Backend API
 
-Base URL is the origin saved in WordPress, with no path. Authentication for image processing is the `X-API-Key` header.
+Use the backend origin as the base URL. Send the configured API key in the `X-API-Key` header for protected endpoints.
 
-## GET /
+## Endpoints
 
-Returns JSON with `"status": "running"`. No API key.
+| Method | Path | Access | Response |
+| --- | --- | --- | --- |
+| GET | `/` | Public | App name, version, and running status |
+| GET | `/api/v1/health` | Public | Model readiness, configured model, and device |
+| GET | `/api/v1/models` | Public | Available models and the configured default |
+| GET | `/api/v1/auth` | API key | `204` when the key is valid, `401` otherwise |
+| POST | `/api/v1/remove-background` | API key | Encoded JPEG, PNG, or WebP |
 
-## GET /api/v1/health
+## Remove a background
 
-Returns `"status": "healthy"` when the process is up, or 503 with `unhealthy` or `busy` when it cannot accept work. No API key. The body includes the configured model name and device. It does not include the API key.
+Send a `multipart/form-data` request with one JPEG, PNG, or WebP in the `image` field. The default file limit is 10 MiB and the default decoded-image limit is 25 million pixels. Specify `background=transparent` with `format=PNG` or `format=WEBP` for a cutout. The other options cover model selection, output dimensions, quality, centering, and padding. See the [complete option list and request examples](../ai-backend/README.md#rest-api).
 
-## GET /api/v1/models
-
-Lists model identifiers the process was built to accept. The default is `birefnet-general-lite`. No API key.
-
-## POST /api/v1/remove-background
-
-Requires a valid API key. Body is `multipart/form-data` with an `image` file. Optional fields are validated against the backend allowlist: background color, model, output format, and JPEG quality.
+Successful responses include `Content-Type`, an attachment filename, and `X-Processing-Duration-Ms`. Errors return JSON with an error code and message.
 
 | Condition | Status |
-|---|---|
-| Missing or wrong key, or the placeholder key | 401 `UNAUTHORIZED` |
-| Not multipart | 415 |
+| --- | --- |
+| Missing or invalid API key | 401 `UNAUTHORIZED` |
 | Missing file | 400 |
-| File or pixel count over the limit | 413 |
-| Another inference is already running | 429 `PROCESSING_BUSY` |
-| Success | 200 with `image/jpeg`, `image/png`, or `image/webp` |
+| Upload or image over the configured limit | 413 |
+| Unsupported media type | 415 |
+| Invalid processing option | 422 |
+| Concurrency or rate limit reached | 429 with `Retry-After` |
+| Selected model unavailable | 503 |
 
-The WordPress client refuses to follow redirects and rejects hostnames that resolve to private or reserved addresses, except the explicit loopback development origin.
+The WordPress client expects a direct HTTPS origin and rejects redirects and private or reserved addresses. The [local Compose stack](LOCAL_DEVELOPMENT.md) explicitly permits its loopback origin.
